@@ -14,12 +14,27 @@ import prisma from '@/lib/prisma';
 import {
     acknowledgeTopUp,
     getTopUp,
+    listPendingTopUps,
     listTopUps,
     type TopUp,
 } from '@/lib/devdiem/stored-value';
-import { shortTopUpReference } from '@/lib/wallet/topups';
+import { AppError } from '@/lib/errors';
+import { creditedAmountOf, shortTopUpReference, topUpWalletReference } from '@/lib/wallet/topups';
 
 import { recharge } from './wallet.service';
+
+/**
+ * The bank transfer behind a credited top-up was already credited to this
+ * wallet by hand. It is never credited twice and never acknowledged: it stays
+ * pending in DevDiem (platform view, health monitor) until a person resolves it.
+ */
+export class TopUpAlreadyCreditedError extends Error {
+    constructor(public readonly topUpId: string, public readonly bankReference: string) {
+        super(`La transferencia ${bankReference} de la recarga ${shortTopUpReference(topUpId)} ya fue abonada manualmente`);
+        this.name = 'TopUpAlreadyCreditedError';
+    }
+}
+
 
 async function findCredit(topUpId: string) {
     return prisma.walletTransaction.findUnique({ where: { gatewayTransactionId: topUpId } });
@@ -36,15 +51,16 @@ export async function creditTopUp(companyId: string, topUp: TopUp, actorId?: str
         if (!confirmedAt || Number.isNaN(confirmedAt.getTime())) {
             throw new Error(`DevDiem reportó la recarga ${topUp.id} acreditada sin credited_at`);
         }
+        const externalReference = topUpWalletReference(topUp);
         try {
             ({ transaction: entry } = await recharge({
                 companyId,
-                amount: Number(topUp.amount),
+                amount: creditedAmountOf(topUp),
                 occurredAt: confirmedAt,
                 occurredAtSource: 'GATEWAY_CONFIRMATION',
                 method: 'BRE_B',
                 gatewayTransactionId: topUp.id,
-                externalReference: shortTopUpReference(topUp.id),
+                externalReference,
                 description: `Recarga Bre-B ${shortTopUpReference(topUp.id)}`,
                 actorId,
             }));
@@ -52,6 +68,13 @@ export async function creditTopUp(companyId: string, topUp: TopUp, actorId?: str
             // A concurrent sync credited it first: the unique index kept one entry.
             if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
                 entry = await findCredit(topUp.id);
+            } else if (
+                error instanceof AppError
+                && error.code === 'CONFLICT'
+                && (error.details as { externalReference?: string } | undefined)?.externalReference === externalReference
+            ) {
+                // Same bank reference already in the wallet: it was credited by hand.
+                throw new TopUpAlreadyCreditedError(topUp.id, externalReference);
             } else {
                 throw error;
             }
@@ -150,4 +173,57 @@ export async function handleTopUpStateWebhook(event: TopUpStateWebhook) {
     if (!company) return { ok: false as const, reason: 'unknown_company' };
     const topUp = await syncTopUp(company.id, event.topup_id);
     return { ok: true as const, state: topUp.state };
+}
+
+/** One top-up that still needs someone, for the platform's wallets page. */
+export type PlatformPendingTopUp = {
+    topUpId: string;
+    reference: string;
+    companyId: string | null;
+    companyName: string;
+    /** under_review: finance has to approve it. credited: approved but not recorded here (needs a person). */
+    state: string;
+    needsAttention: boolean;
+    amount: number;
+    creditedAmount: number | null;
+    currency: string;
+    bankReference: string | null;
+    reportedAt: string | null;
+    evidenceCount: number;
+    reviewUrl: string;
+};
+
+/**
+ * Top-ups waiting for approval (or approved and not recorded here) across
+ * every company, oldest first. Read-only: approval happens in the staff
+ * console, which reviewUrl opens.
+ */
+export async function listPlatformPendingTopUps(): Promise<PlatformPendingTopUp[]> {
+    const pending = await listPendingTopUps();
+    const companyIds = [...new Set(
+        pending.map((topUp) => companyIdFromCommercialAccountCode(topUp.account_code)).filter((id): id is string => Boolean(id)),
+    )];
+    const companies = await prisma.company.findMany({
+        where: { id: { in: companyIds } },
+        select: { id: true, name: true },
+    });
+    const names = new Map(companies.map((company) => [company.id, company.name]));
+    return pending.map((topUp) => {
+        const companyId = companyIdFromCommercialAccountCode(topUp.account_code);
+        return {
+            topUpId: topUp.id,
+            reference: shortTopUpReference(topUp.id),
+            companyId,
+            companyName: (companyId && names.get(companyId)) || topUp.account_code,
+            state: topUp.state,
+            needsAttention: topUp.state === 'credited',
+            amount: Number(topUp.amount),
+            creditedAmount: topUp.credited_amount != null ? Number(topUp.credited_amount) : null,
+            currency: topUp.currency,
+            bankReference: topUp.bank_reference ?? null,
+            reportedAt: topUp.reported_at ?? null,
+            evidenceCount: topUp.evidence_count ?? 0,
+            reviewUrl: topUp.review_url,
+        };
+    });
 }

@@ -316,6 +316,67 @@ test("a Bre-B credit takes DevDiem's confirmation time, once, and is acknowledge
     assert.deepEqual(acknowledged, [topUp.id, topUp.id]);
 });
 
+function creditedTopUp(id: string, extra: Record<string, unknown> = {}) {
+    const creditedAt = new Date(Date.now() - 60_000).toISOString();
+    return {
+        id,
+        status: "succeeded",
+        state: "credited" as const,
+        amount: "300000.00",
+        bonus_amount: "0.00",
+        currency: "COP",
+        method_type: "BRE_B_MANUAL",
+        action: null,
+        expires_at: creditedAt,
+        succeeded_at: creditedAt,
+        credited_at: creditedAt,
+        partner_acknowledged_at: null,
+        ...extra,
+    };
+}
+
+test("a Bre-B credit takes the amount finance confirmed and the bank reference", async () => {
+    const topUp = creditedTopUp("6f0f2d4e-2222-4c4c-9999-000000000001", {
+        credited_amount: "250000.00",
+        reported_amount: "300000.00",
+        bank_reference: "m-889 12",
+    });
+
+    const entry = await gateway.creditTopUp(companyId, topUp);
+
+    assert.equal(entry?.amount, 250_000);
+    assert.equal(entry?.externalReference, "M-889 12");
+    assert.equal(entry?.method, "BRE_B");
+    assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { companyId } })).balance, 250_000);
+});
+
+test("a transfer credited through Bre-B cannot be registered again by hand", async () => {
+    await gateway.creditTopUp(companyId, creditedTopUp("6f0f2d4e-3333-4c4c-9999-000000000001", {
+        bank_reference: "BANCO-777",
+    }));
+
+    await assert.rejects(
+        manual({ amount: 300_000, occurredAt: new Date(Date.now() - 30_000), reference: "banco-777", key: "manual-dup-777" }),
+        (error) => error instanceof AppError && error.code === "CONFLICT",
+    );
+    assert.equal(await prisma.walletTransaction.count({ where: { type: "RECHARGE" } }), 1);
+});
+
+test("a transfer already registered by hand is never credited again through Bre-B", async () => {
+    await manual({ amount: 300_000, occurredAt: new Date(Date.now() - 120_000), reference: "BANCO-555", key: "manual-555" });
+    const topUp = creditedTopUp("6f0f2d4e-4444-4c4c-9999-000000000001", { bank_reference: "banco-555" });
+
+    await assert.rejects(
+        gateway.creditTopUp(companyId, topUp),
+        (error) => error instanceof gateway.TopUpAlreadyCreditedError,
+    );
+    assert.equal(await prisma.walletTransaction.count({ where: { type: "RECHARGE" } }), 1);
+    assert.equal(await prisma.walletTransaction.count({ where: { gatewayTransactionId: topUp.id } }), 0);
+    // Never acknowledged: DevDiem keeps it pending for a person to resolve.
+    assert.equal(acknowledged.includes(topUp.id), false);
+    assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { companyId } })).balance, 300_000);
+});
+
 test("a credited top-up without confirmation time is not credited with the current time", async () => {
     await assert.rejects(gateway.creditTopUp(companyId, {
         id: "6f0f2d4e-1111-4c4c-9999-000000000002",

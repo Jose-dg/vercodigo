@@ -5,7 +5,7 @@ import type { AuthenticatedActor } from '@/lib/auth/actor';
 import { listTopUps } from '@/lib/devdiem/stored-value';
 import { companyOrForbidden } from '@/lib/wallet/topup-api';
 import { openTopUpsTotal, topUpStatePresentation } from '@/lib/wallet/topups';
-import { creditTopUp, topUpsEnabled } from '@/services/wallet/gateway-topup.service';
+import { TopUpAlreadyCreditedError, creditTopUp, topUpsEnabled } from '@/services/wallet/gateway-topup.service';
 import { getOrCreateWallet } from '@/services/wallet/wallet.service';
 
 /**
@@ -28,7 +28,13 @@ async function handler(_req: NextRequest, _ctx: unknown, _ability: unknown, user
             topUpsAvailable = true;
             for (const topUp of topUps) {
                 if (topUp.state === 'credited' && !topUp.partner_acknowledged_at) {
-                    await creditTopUp(companyId, topUp, user.id);
+                    try {
+                        await creditTopUp(companyId, topUp, user.id);
+                    } catch (error) {
+                        // A conflict needs a person; the rest of the summary still loads.
+                        if (!(error instanceof TopUpAlreadyCreditedError)) throw error;
+                        console.error('[wallet/summary]', error.message);
+                    }
                 }
             }
             openTopUps = {

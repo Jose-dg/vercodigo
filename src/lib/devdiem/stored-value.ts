@@ -37,6 +37,19 @@ export type TopUp = {
     partner_acknowledged_at?: string | null;
     /** Receipts attached and not deleted; only finance can open them. */
     evidence_count?: number;
+    /** Bank reference the payer reported (manual transfer). */
+    bank_reference?: string | null;
+    /** What finance confirmed reached the bank; may differ from `amount` (what was requested). */
+    credited_amount?: string | null;
+    /** What the payer reported, only when the bank received another amount. */
+    reported_amount?: string | null;
+};
+
+/** A top-up that still needs someone, as listed for the platform view. */
+export type PendingTopUp = TopUp & {
+    account_code: string;
+    /** Staff console page where finance reviews it. */
+    review_url: string;
 };
 
 /** A receipt already validated by the portal, forwarded to DevDiem as is. */
@@ -73,6 +86,20 @@ export async function listTopUps(companyId: string, opts?: { pendingCredit?: boo
         cache: 'no-store',
     });
     const body = await parse<{ results: TopUp[] }>(response);
+    return body.results;
+}
+
+/**
+ * Top-ups waiting for finance, or confirmed and not yet recorded here, across
+ * every company this portal has a grant for. One call for the platform view.
+ */
+export async function listPendingTopUps(): Promise<PendingTopUp[]> {
+    const config = getDiemConfig();
+    const response = await fetch(`${config.baseUrl}/api/v1/stored-value/partner/topups/pending/`, {
+        headers: headers(config),
+        cache: 'no-store',
+    });
+    const body = await parse<{ results: PendingTopUp[] }>(response);
     return body.results;
 }
 

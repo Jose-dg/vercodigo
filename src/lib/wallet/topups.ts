@@ -3,6 +3,7 @@
  * Pure functions: no I/O, safe on server and client.
  */
 import type { TopUpState } from '../devdiem/stored-value';
+import { normalizeBankReference } from './effective-time.ts';
 
 /** Bre-B per-transaction cap set by Banco de la República (COP). */
 export const BREB_MAX_PER_TRANSACTION_COP = 12_110_000;
@@ -60,6 +61,36 @@ export function topUpStatePresentation(state: TopUpState): TopUpStatePresentatio
  */
 export function shortTopUpReference(topUpId: string): string {
     return `VC-${topUpId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+}
+
+/**
+ * What a top-up is worth for the payer: what was credited when finance
+ * confirmed another amount than the one reported, otherwise what was asked.
+ */
+export function topUpAmounts(topUp: { amount: string; credited_amount?: string | null }): {
+    shown: number;
+    requested: number;
+    differs: boolean;
+} {
+    const requested = Number(topUp.amount);
+    const credited = topUp.credited_amount != null ? Number(topUp.credited_amount) : null;
+    const differs = credited != null && Math.round(credited * 100) !== Math.round(requested * 100);
+    return { shown: differs ? credited! : requested, requested, differs };
+}
+
+/** The amount to credit: what reached the bank, falling back to the requested amount. */
+export function creditedAmountOf(topUp: { amount: string; credited_amount?: string | null }): number {
+    return Number(topUp.credited_amount ?? topUp.amount);
+}
+
+/**
+ * The wallet reference of a credited top-up: the bank reference, so a manual
+ * registration of the same transfer is rejected by the unique index. Top-ups
+ * without one (older DevDiem) keep their short reference. Normalized exactly
+ * as recharge() stores references.
+ */
+export function topUpWalletReference(topUp: { id: string; bank_reference?: string | null }): string {
+    return normalizeBankReference(topUp.bank_reference?.trim() || shortTopUpReference(topUp.id));
 }
 
 export type AmountValidation = { ok: true; amount: number } | { ok: false; error: string };

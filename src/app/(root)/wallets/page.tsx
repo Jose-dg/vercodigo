@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { AccountStatementDialog } from "@/components/account-statements/AccountStatementDialog";
 import { useWalletMovements, WalletMovementsTable, type WalletMovement } from "@/components/wallet/wallet-movements-table";
 import { CorrectRechargeTimeDialog } from "@/components/wallet/correct-recharge-time-dialog";
+import { PendingTopUpsCard } from "@/components/wallet/pending-top-ups-card";
 import { bogotaLocalNow, bogotaLocalToIso } from "@/lib/wallet/effective-time";
 
 interface WalletSummary {
@@ -212,6 +213,8 @@ export default function WalletsAdminPage() {
                     <RefreshCw className="mr-2 h-4 w-4" /> Actualizar
                 </Button>
             </div>
+
+            {ability.can("manage", "Wallet") && <PendingTopUpsCard />}
 
             <div className="grid gap-4 md:grid-cols-2">
                 <Card>

@@ -96,3 +96,27 @@ test("instructions text carries amount, reference and key", () => {
     assert.match(text, /VC-ABC12345/);
     assert.match(text, /@sizu/);
 });
+
+test("a top-up credits what reached the bank, falling back to what was asked", async () => {
+    const { creditedAmountOf, topUpAmounts } = await import("../src/lib/wallet/topups.ts");
+    assert.equal(creditedAmountOf({ amount: "300000.00", credited_amount: "250000.00" }), 250000);
+    assert.equal(creditedAmountOf({ amount: "300000.00", credited_amount: null }), 300000);
+    assert.equal(creditedAmountOf({ amount: "300000.00" }), 300000);
+
+    assert.deepEqual(topUpAmounts({ amount: "300000.00", credited_amount: "250000.00" }), {
+        shown: 250000, requested: 300000, differs: true,
+    });
+    assert.deepEqual(topUpAmounts({ amount: "300000.00", credited_amount: "300000.00" }), {
+        shown: 300000, requested: 300000, differs: false,
+    });
+    assert.equal(topUpAmounts({ amount: "300000.00" }).differs, false);
+});
+
+test("a credited top-up is stored under the bank reference, normalized like manual ones", async () => {
+    const { topUpWalletReference, shortTopUpReference } = await import("../src/lib/wallet/topups.ts");
+    const id = "3f2a9c1e-0000-4000-8000-000000000000";
+    assert.equal(topUpWalletReference({ id, bank_reference: "  m12  345 " }), "M12 345");
+    // Older DevDiem without bank_reference keeps the short top-up reference.
+    assert.equal(topUpWalletReference({ id, bank_reference: null }), shortTopUpReference(id));
+    assert.equal(topUpWalletReference({ id, bank_reference: "   " }), shortTopUpReference(id));
+});

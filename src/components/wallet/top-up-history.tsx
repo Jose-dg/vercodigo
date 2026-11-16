@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { TopUp } from "@/lib/devdiem/stored-value";
 import { formatMoney } from "@/lib/wallet/balance";
 import { evidenceCountLabel } from "@/lib/wallet/topup-evidence";
-import { shortTopUpReference, timeRemaining, topUpStatePresentation } from "@/lib/wallet/topups";
+import { shortTopUpReference, timeRemaining, topUpAmounts, topUpStatePresentation } from "@/lib/wallet/topups";
 import { cn } from "@/lib/utils";
 
 import { WALLET_TOPUPS_KEY } from "./top-up-dialog";
@@ -90,12 +90,19 @@ export function TopUpHistory() {
                             const state = topUpStatePresentation(topUp.state);
                             const payable = topUp.state === "created" && !timeRemaining(topUp.expires_at).expired;
                             const receipts = topUp.evidence_count ?? 0;
+                            const amounts = topUpAmounts(topUp);
                             return (
                                 <li key={topUp.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
                                     <div className="min-w-0 flex-1">
                                         <p className="font-semibold tabular-nums">
-                                            {formatMoney(Number(topUp.amount), topUp.currency)}
+                                            {formatMoney(amounts.shown, topUp.currency)}
                                         </p>
+                                        {amounts.differs ? (
+                                            <p className="text-xs text-amber-700 dark:text-amber-300">
+                                                Reportaste {formatMoney(amounts.requested, topUp.currency)} · llegó y se acreditó{" "}
+                                                {formatMoney(amounts.shown, topUp.currency)}
+                                            </p>
+                                        ) : null}
                                         <p className="font-mono text-xs text-muted-foreground">
                                             {shortTopUpReference(topUp.id)}
                                             {topUp.created_at

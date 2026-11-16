@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import {
+    TopUpAlreadyCreditedError,
     handleTopUpStateWebhook,
     parseTopUpStateWebhook,
 } from "@/services/wallet/gateway-topup.service";
@@ -30,6 +31,12 @@ export async function POST(request: NextRequest) {
         if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 404 });
         return NextResponse.json({ success: true, state: result.state }, { status: 200 });
     } catch (error) {
+        if (error instanceof TopUpAlreadyCreditedError) {
+            // Not retryable: a person must resolve it. It stays unacknowledged in
+            // DevDiem and shows up in the platform's pending top-ups.
+            console.error("[webhook/wallet-topups]", error.message);
+            return NextResponse.json({ error: "ALREADY_CREDITED_MANUALLY", message: error.message }, { status: 409 });
+        }
         // DevDiem retries 5xx; statement closing covers anything still missed.
         console.error("[webhook/wallet-topups]", error instanceof Error ? error.message : error);
         return NextResponse.json({ error: "INTERNAL" }, { status: 503 });

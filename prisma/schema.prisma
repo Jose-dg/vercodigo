@@ -7,6 +7,36 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum MarketingLeadAudience {
+  stores
+  companies
+}
+
+model MarketingLead {
+  id                  String                @id @db.Uuid
+  submittedAt         DateTime              @default(now()) @db.Timestamptz(3)
+  formVersion         String
+  audience            MarketingLeadAudience
+  name                String
+  role                String
+  workEmail           String
+  whatsapp            String?
+  companyName         String
+  country             String
+  businessType        String?
+  recipientCountRange String?
+  message             String?
+  consent             Boolean
+  landingPath         String
+  referrer            String?
+  utmSource           String?
+  utmMedium           String?
+  utmCampaign         String?
+  utmContent          String?
+
+  @@index([submittedAt])
+}
+
 model User {
   id                      String               @id @default(cuid())
   /// Siempre en minúsculas y sin espacios (CHECK en la base); se compara normalizado.

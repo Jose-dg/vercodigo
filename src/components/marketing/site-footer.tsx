@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { hasConfiguredLegalIdentity, marketingConfig } from "@/lib/marketing/config";
+import { MarketingAnalytics } from "./marketing-analytics";
 
 export function MarketingFooter() {
   return (
@@ -23,6 +24,7 @@ export function MarketingFooter() {
         <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-[#526a6e]">
           <Link href="/empresas" className="hover:text-[#12333a]">Empresas</Link>
           <Link href="/login" className="hover:text-[#12333a]">Iniciar sesión</Link>
+          <MarketingAnalytics />
           {marketingConfig.contact.linkedinUrl && (
             <a href={marketingConfig.contact.linkedinUrl} rel="noreferrer" target="_blank" className="hover:text-[#12333a]">
               LinkedIn

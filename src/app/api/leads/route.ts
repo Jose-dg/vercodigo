@@ -1,9 +1,23 @@
-import { createHmac, createHash, randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
-const optionalText = (max: number) => z.string().trim().max(max).optional().or(z.literal(""));
+import prisma from "@/lib/prisma";
+
+const FORM_VERSION = "2026-09-24";
+const optionalText = (max: number) => z.string().trim().max(max).optional();
+
+function sanitizeReferrer(value?: string) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return `${url.origin}${url.pathname}`;
+  } catch {
+    return null;
+  }
+}
 
 const leadSchema = z.object({
   audience: z.enum(["stores", "companies"]),
@@ -19,7 +33,7 @@ const leadSchema = z.object({
   consent: z.literal(true),
   website: optionalText(200),
   attribution: z.object({
-    landingPath: z.string().trim().max(200),
+    landingPath: z.string().trim().min(1).max(200),
     referrer: optionalText(500),
     utmSource: optionalText(120),
     utmMedium: optionalText(120),
@@ -80,7 +94,9 @@ export async function POST(request: NextRequest) {
   }
 
   const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const emailHash = createHash("sha256").update(parsed.data.workEmail.toLowerCase()).digest("hex");
+  const lead = parsed.data;
+  const workEmail = lead.workEmail.toLowerCase();
+  const emailHash = createHash("sha256").update(workEmail).digest("hex");
   if (isRateLimited(`ip:${forwardedFor}`) || isRateLimited(`email:${emailHash}`)) {
     return NextResponse.json(
       { ok: false, code: "RATE_LIMITED", message: "Recibimos varios intentos. Espera unos minutos o escríbenos por WhatsApp." },
@@ -88,44 +104,40 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const webhookUrl = process.env.LEADS_WEBHOOK_URL;
-  if (!webhookUrl) {
-    return NextResponse.json(
-      { ok: false, code: "DELIVERY_UNAVAILABLE", message: "El formulario aún no está conectado. Escríbenos por WhatsApp para continuar." },
-      { status: 503 },
-    );
-  }
-
-  const body = JSON.stringify({ ...parsed.data, requestId, submittedAt: new Date().toISOString(), formVersion: "2026-09-24" });
-  const signature = process.env.LEADS_WEBHOOK_SECRET
-    ? createHmac("sha256", process.env.LEADS_WEBHOOK_SECRET).update(body).digest("hex")
-    : undefined;
-
+  const attribution = lead.attribution;
   try {
-    const response = await fetch(webhookUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Vercode-Request-Id": requestId,
-        ...(signature ? { "X-Vercode-Signature": `sha256=${signature}` } : {}),
+    await prisma.marketingLead.create({
+      data: {
+        id: requestId,
+        formVersion: FORM_VERSION,
+        audience: lead.audience,
+        name: lead.name,
+        role: lead.role,
+        workEmail,
+        whatsapp: lead.whatsapp || null,
+        companyName: lead.companyName,
+        country: lead.country,
+        businessType: lead.businessType || null,
+        recipientCountRange: lead.recipientCountRange || null,
+        message: lead.message || null,
+        consent: lead.consent,
+        landingPath: attribution.landingPath,
+        referrer: sanitizeReferrer(attribution.referrer),
+        utmSource: attribution.utmSource || null,
+        utmMedium: attribution.utmMedium || null,
+        utmCampaign: attribution.utmCampaign || null,
+        utmContent: attribution.utmContent || null,
       },
-      body,
-      signal: AbortSignal.timeout(8000),
-      cache: "no-store",
+      select: { id: true },
     });
-
-    if (!response.ok) throw new Error(`Webhook returned ${response.status}`);
     return NextResponse.json(
-      { ok: true, message: "Recibimos tu solicitud. El equipo comercial revisará la información y se pondrá en contacto.", requestId },
+      { ok: true, persisted: true, message: "Recibimos tu solicitud. El equipo comercial revisará la información y se pondrá en contacto.", requestId },
       { status: 201 },
     );
-  } catch (error) {
-    console.error("Lead delivery failed", {
-      requestId,
-      error: error instanceof Error ? error.message : "unknown",
-    });
+  } catch {
+    console.error("Lead storage failed", { requestId, code: "STORAGE_UNAVAILABLE" });
     return NextResponse.json(
-      { ok: false, code: "DELIVERY_UNAVAILABLE", message: "No pudimos entregar la solicitud en este momento. Escríbenos por WhatsApp para continuar." },
+      { ok: false, code: "STORAGE_UNAVAILABLE", message: "No pudimos guardar la solicitud en este momento. Escríbenos por WhatsApp para continuar." },
       { status: 503 },
     );
   }

@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { CheckCircle2, Loader2, MessageCircle } from "lucide-react";
 
 import { marketingConfig } from "@/lib/marketing/config";
+import { leadAttribution, trackPersistedLead } from "@/lib/marketing/browser-analytics";
 
 type LeadFormProps = {
   audience?: "stores" | "companies";
@@ -22,28 +23,20 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
     setStatus("loading");
     setMessage("");
 
-    const params = new URLSearchParams(window.location.search);
     const payload = {
       audience,
       name: data.get("name"),
       role: data.get("role"),
       workEmail: data.get("workEmail"),
-      whatsapp: data.get("whatsapp"),
+      whatsapp: data.get("whatsapp") ?? undefined,
       companyName: data.get("companyName"),
       country: "CO",
-      businessType: data.get("businessType"),
-      recipientCountRange: data.get("recipientCountRange"),
-      message: data.get("message"),
+      businessType: data.get("businessType") ?? undefined,
+      recipientCountRange: data.get("recipientCountRange") ?? undefined,
+      message: data.get("message") ?? undefined,
       consent: data.get("consent") === "on",
-      website: data.get("website"),
-      attribution: {
-        landingPath: window.location.pathname,
-        referrer: document.referrer,
-        utmSource: params.get("utm_source") || undefined,
-        utmMedium: params.get("utm_medium") || undefined,
-        utmCampaign: params.get("utm_campaign") || undefined,
-        utmContent: params.get("utm_content") || undefined,
-      },
+      website: data.get("website") ?? undefined,
+      attribution: leadAttribution(),
     };
 
     try {
@@ -57,6 +50,7 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
       form.reset();
       setStatus("success");
       setMessage(body.message);
+      if (body.persisted === true) trackPersistedLead(audience);
     } catch (error) {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : "No fue posible enviar la solicitud.");

@@ -35,6 +35,9 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar"
 
+const ADMINISTRATION_TITLE = "Administración";
+const MARKETING_SETTINGS_URL = "/marketing/configuracion";
+
 const data = {
   navMain: [
     {
@@ -59,6 +62,7 @@ const data = {
       url: "/developers",
       icon: Braces,
     },
+    { title: "Marketing", url: MARKETING_SETTINGS_URL, icon: PieChart },
     {
       title: "Playground",
       url: "#",
@@ -99,11 +103,16 @@ const data = {
       ],
     },
     {
-      title: "Management",
+      title: ADMINISTRATION_TITLE,
       url: "#",
       icon: Settings2,
       // isActive: true,
       items: [
+        {
+          title: "Solicitudes",
+          url: "/admin/solicitudes",
+        },
+        { title: "Configuración de marketing", url: MARKETING_SETTINGS_URL },
         {
           title: "Companies",
           url: "/companies",
@@ -240,9 +249,10 @@ const data = {
 
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
   companyName: string
+  delegatedMarketing?: boolean
 }
 
-export function AppSidebar({ companyName, ...props }: AppSidebarProps) {
+export function AppSidebar({ companyName, delegatedMarketing = false, ...props }: AppSidebarProps) {
   const ability = useAbility();
   const currentUser = useCurrentUser();
   const isPlatform = currentUser?.role != null && isPlatformRole(currentUser.role);
@@ -266,6 +276,8 @@ export function AppSidebar({ companyName, ...props }: AppSidebarProps) {
       "/costs": "rates",
     };
     const PLATFORM_ONLY_URLS = new Set([
+      "/admin/solicitudes",
+      MARKETING_SETTINGS_URL,
       "/qr",
       "/qr/create",
       "/batches",
@@ -315,6 +327,7 @@ export function AppSidebar({ companyName, ...props }: AppSidebarProps) {
 
     return data.navMain
       .map((group) => {
+        if (group.url === MARKETING_SETTINGS_URL) return delegatedMarketing ? group : null;
         const newGroup = {
           ...group,
           url: group.title === "Inicio" && currentUser?.role
@@ -337,14 +350,14 @@ export function AppSidebar({ companyName, ...props }: AppSidebarProps) {
         if (newGroup.title === "Operations" && !(currentUser?.role && isPlatformRole(currentUser.role))) return null;
         // Management is for system users only; companies manage stores, users and
         // resale prices under Configuración.
-        if (newGroup.title === "Management" && !(currentUser?.role && isPlatformRole(currentUser.role))) return null;
+        if (newGroup.title === ADMINISTRATION_TITLE && !(currentUser?.role && isPlatformRole(currentUser.role))) return null;
 
         if (newGroup.items) {
-          if (newGroup.title === "Management" && currentUser?.role) {
+          if (newGroup.title === ADMINISTRATION_TITLE && currentUser?.role) {
             const allowed = new Set(managementDestinationsForRole(currentUser.role));
             newGroup.items = newGroup.items.filter((item) => {
               const destination = managementByUrl[item.url];
-              return destination ? allowed.has(destination) : false;
+              return destination ? allowed.has(destination) : isNavItemVisible(item.url, currentUser.role);
             });
           } else {
             newGroup.items = newGroup.items.filter((item) =>
@@ -362,7 +375,7 @@ export function AppSidebar({ companyName, ...props }: AppSidebarProps) {
         if (group.items && group.items.length === 0) return false;
         return true;
       });
-  }, [ability, currentUser]);
+  }, [ability, currentUser, delegatedMarketing]);
 
   return (
     <Sidebar collapsible="icon" {...props}>

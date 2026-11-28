@@ -6,7 +6,8 @@ import { TopUpProvider } from "@/components/wallet/top-up-provider"
 import { AuthProvider } from "@/components/auth/auth-provider"
 import { PasswordChangeNudge } from "@/components/auth/password-change-nudge"
 import { OpenProfileFromUrl } from "@/components/settings/open-profile-from-url"
-import { getActorCompanyName, requireAuthenticatedActor } from "@/lib/auth/actor"
+import { actorIsPlatform, getActorCompanyName, requireAuthenticatedActor } from "@/lib/auth/actor"
+import { canManageMeasurement } from "@/lib/marketing/measurement-store"
 
 export default async function DashboardLayout({
   children,
@@ -14,7 +15,10 @@ export default async function DashboardLayout({
   children: ReactNode
 }) {
   const actor = await requireAuthenticatedActor()
-  const companyName = await getActorCompanyName(actor)
+  const [companyName, delegatedMarketing] = await Promise.all([
+    getActorCompanyName(actor),
+    !actorIsPlatform(actor) && canManageMeasurement(actor).catch(() => false),
+  ])
   const authUser = {
     id: actor.id,
     role: actor.role,
@@ -26,7 +30,7 @@ export default async function DashboardLayout({
     <AuthProvider user={authUser}>
       <SidebarProvider>
         <OpenProfileFromUrl />
-        <AppSidebar companyName={companyName} />
+        <AppSidebar companyName={companyName} delegatedMarketing={delegatedMarketing} />
         <SidebarInset className="min-w-0 overflow-x-hidden">
           <TopUpProvider>
             <AppTopBar />

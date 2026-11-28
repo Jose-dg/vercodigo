@@ -37,6 +37,7 @@ import {
 
 const ADMINISTRATION_TITLE = "Administración";
 const MARKETING_SETTINGS_URL = "/marketing/configuracion";
+const MARKETING_VISITS_URL = "/marketing/visitas";
 
 const data = {
   navMain: [
@@ -62,7 +63,7 @@ const data = {
       url: "/developers",
       icon: Braces,
     },
-    { title: "Marketing", url: MARKETING_SETTINGS_URL, icon: PieChart },
+    { title: "Marketing", url: MARKETING_VISITS_URL, icon: PieChart },
     {
       title: "Playground",
       url: "#",
@@ -112,7 +113,8 @@ const data = {
           title: "Solicitudes",
           url: "/admin/solicitudes",
         },
-        { title: "Configuración de marketing", url: MARKETING_SETTINGS_URL },
+        { title: "Marketing", url: MARKETING_SETTINGS_URL },
+        { title: "Visitas", url: MARKETING_VISITS_URL },
         {
           title: "Companies",
           url: "/companies",
@@ -278,6 +280,7 @@ export function AppSidebar({ companyName, delegatedMarketing = false, ...props }
     const PLATFORM_ONLY_URLS = new Set([
       "/admin/solicitudes",
       MARKETING_SETTINGS_URL,
+      MARKETING_VISITS_URL,
       "/qr",
       "/qr/create",
       "/batches",
@@ -327,7 +330,7 @@ export function AppSidebar({ companyName, delegatedMarketing = false, ...props }
 
     return data.navMain
       .map((group) => {
-        if (group.url === MARKETING_SETTINGS_URL) return delegatedMarketing ? group : null;
+        if (group.url === MARKETING_VISITS_URL) return delegatedMarketing ? group : null;
         const newGroup = {
           ...group,
           url: group.title === "Inicio" && currentUser?.role

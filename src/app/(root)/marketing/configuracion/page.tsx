@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 
 import { actorIsPlatform, requireAuthenticatedActor } from "@/lib/auth/actor";
 import { canManageMeasurement, getMeasurementEditorId, getMeasurementSettings } from "@/lib/marketing/measurement-store";
@@ -18,6 +19,7 @@ export default async function MeasurementPage() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Configuración de marketing</h1>
         <p className="mt-1 text-sm text-muted-foreground">Gestiona la medición de las páginas comerciales de Vercode.</p>
+        <Link className="mt-2 inline-block text-sm underline underline-offset-4" href="/marketing/visitas">Ver informe de visitas</Link>
       </header>
       <MeasurementForm settings={settings} />
       <section className="space-y-2 rounded-lg border p-5">

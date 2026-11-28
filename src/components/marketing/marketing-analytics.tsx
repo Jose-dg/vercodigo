@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   analyticsAllowed, clearLeadAttribution, configureAnalytics, disableAnalytics,
-  leadAttribution, setMeasurementSettings, trackMarketingPage,
+  leadAttribution, recordMarketingPage, setMeasurementSettings, trackMarketingPage,
 } from "@/lib/marketing/browser-analytics";
 import type { PublicMeasurementSettings } from "@/lib/marketing/measurement-settings";
 
@@ -37,6 +37,7 @@ export function MarketingAnalytics() {
         leadAttribution();
         if (tracked.current !== pathname) {
           tracked.current = pathname;
+          void recordMarketingPage();
           trackMarketingPage();
         }
       }

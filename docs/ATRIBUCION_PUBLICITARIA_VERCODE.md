@@ -2,6 +2,8 @@
 
 La bandeja **Administración → Solicitudes** muestra todos los registros guardados en Postgres. GA4 muestra las visitas y solicitudes de las páginas públicas que pudo medir con consentimiento.
 
+En **Administración → Visitas** (o **Marketing** para la cuenta delegada) se pueden consultar las métricas diarias en hora de Bogotá. El informe cuenta vistas y navegadores con consentimiento desde el despliegue del módulo, con desglose por página y campaña. El estado de sesión se determina en el servidor y se guarda como un indicador, sin guardar el ID de la cuenta junto a la visita. Las altas del portal y solicitudes se cuentan aparte y pueden ocurrir sin una visita medida.
+
 ## Activación en producción
 
 1. Crear o reutilizar el flujo web de GA4 para Vercode. Desactivar **Medición mejorada** en ese flujo para evitar eventos de formularios, vistas automáticas de navegación y recolección de URLs sin filtrar. Mantener Google Signals y la personalización publicitaria desactivados y habilitar la redacción de correos como defensa adicional.

@@ -2,6 +2,7 @@ import { analyticsPageLocation, publicMarketingPath, readCampaign, referrerOrigi
 import type { PublicMeasurementSettings } from "./measurement-settings";
 
 const ATTRIBUTION_KEY = "vercode.marketing.attribution";
+const VISITOR_KEY = "vercode.marketing.visitor";
 
 type Cookiebot = {
   hasResponse: boolean;
@@ -64,6 +65,7 @@ export function leadAttribution(): LeadAttribution {
 export function clearLeadAttribution() {
   try {
     window.sessionStorage.removeItem(ATTRIBUTION_KEY);
+    window.localStorage?.removeItem(VISITOR_KEY);
   } catch {
     // Storage may be blocked.
   }
@@ -118,6 +120,28 @@ function sendAnalyticsEvent(event: string, params: Record<string, string> = {}) 
 
 export function trackMarketingPage() {
   sendAnalyticsEvent("page_view");
+}
+
+export async function recordMarketingPage() {
+  if (!analyticsAllowed()) return;
+
+  try {
+    const existing = window.localStorage.getItem(VISITOR_KEY);
+    const visitorId = existing || window.crypto.randomUUID();
+    if (!existing) window.localStorage.setItem(VISITOR_KEY, visitorId);
+    const attribution = leadAttribution();
+    const hostname = attribution.referrer ? new URL(attribution.referrer).hostname : "";
+    const referrer = /^[a-z0-9.-]+\.[a-z0-9-]+$/i.test(hostname) ? hostname : undefined;
+    await fetch("/api/marketing/visits", {
+      method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+      body: JSON.stringify({
+        id: window.crypto.randomUUID(), visitorId, page: window.location.pathname,
+        source: attribution.utmSource, medium: attribution.utmMedium, campaign: attribution.utmCampaign, referrer,
+      }),
+    });
+  } catch {
+    // Blocked storage and failed requests must not affect the public page.
+  }
 }
 
 export function trackPersistedLead(audience: "stores" | "companies") {

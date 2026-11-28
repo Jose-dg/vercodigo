@@ -37,6 +37,27 @@ model MarketingLead {
   @@index([submittedAt])
 }
 
+model MarketingVisitor {
+  id          String               @id @db.Uuid
+  firstSeenAt DateTime             @db.Timestamptz(3)
+  visits      MarketingPageVisit[]
+}
+
+model MarketingPageVisit {
+  id         String           @id @db.Uuid
+  visitorId  String           @db.Uuid
+  occurredAt DateTime         @db.Timestamptz(3)
+  page       String
+  source     String?
+  medium     String?
+  campaign   String?
+  signedIn   Boolean
+  visitor    MarketingVisitor @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+
+  @@index([occurredAt])
+  @@index([visitorId, occurredAt])
+}
+
 model User {
   id                      String               @id @default(cuid())
   /// Siempre en minúsculas y sin espacios (CHECK en la base); se compara normalizado.

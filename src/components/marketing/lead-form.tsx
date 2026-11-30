@@ -1,10 +1,14 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, MessageCircle } from "lucide-react";
 
 import { marketingConfig } from "@/lib/marketing/config";
 import { leadAttribution, trackPersistedLead } from "@/lib/marketing/browser-analytics";
+import { rewardsCases } from "@/lib/marketing/rewards-cases";
+import { OFFER_SELECTION } from "./offer-link";
+
+const MAX_DETAILS_LENGTH = 350;
 
 type LeadFormProps = {
   audience?: "stores" | "companies";
@@ -15,6 +19,21 @@ type FormStatus = "idle" | "loading" | "success" | "error";
 export function LeadForm({ audience = "stores" }: LeadFormProps) {
   const [status, setStatus] = useState<FormStatus>("idle");
   const [message, setMessage] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+  const isCompanies = audience === "companies";
+
+  useEffect(() => {
+    function preselect(event: Event) {
+      const { field, value } = (event as CustomEvent<{ field: string; value: string }>).detail;
+      if (field !== (isCompanies ? "campaign" : "interest")) return;
+      const select = formRef.current?.elements.namedItem(field);
+      if (select instanceof HTMLSelectElement && Array.from(select.options).some((option) => option.value === value)) {
+        select.value = value;
+      }
+    }
+    window.addEventListener(OFFER_SELECTION, preselect);
+    return () => window.removeEventListener(OFFER_SELECTION, preselect);
+  }, [isCompanies]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,6 +41,16 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
     const data = new FormData(form);
     setStatus("loading");
     setMessage("");
+
+    const fields = isCompanies
+      ? [["campaign", "Caso"], ["benefit", "Beneficio"], ["format", "Formato"], ["targetDate", "Fecha objetivo"], ["budget", "Presupuesto por persona (COP)"]]
+      : [["interest", "Interés"]];
+    const details = fields.flatMap(([name, label]) => {
+      const value = String(data.get(name) ?? "").trim();
+      return value ? [`${label}: ${value}`] : [];
+    });
+    const note = String(data.get("message") ?? "").trim();
+    if (note) details.push(note);
 
     const payload = {
       audience,
@@ -33,7 +62,7 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
       country: "CO",
       businessType: data.get("businessType") ?? undefined,
       recipientCountRange: data.get("recipientCountRange") ?? undefined,
-      message: data.get("message") ?? undefined,
+      message: details.join("\n"),
       consent: data.get("consent") === "on",
       website: data.get("website") ?? undefined,
       attribution: leadAttribution(),
@@ -49,7 +78,7 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
       if (!response.ok) throw new Error(body.message || "No fue posible enviar la solicitud.");
       form.reset();
       setStatus("success");
-      setMessage(body.message);
+      setMessage(isCompanies ? "Recibimos tu solicitud. Revisaremos las opciones y te contactaremos." : body.message);
       if (body.persisted === true) trackPersistedLead(audience);
     } catch (error) {
       setStatus("error");
@@ -57,11 +86,9 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
     }
   }
 
-  const isCompanies = audience === "companies";
-
   return (
-    <form onSubmit={submit} className="marketing-lead-form grid gap-6">
-      <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+    <form ref={formRef} onSubmit={submit} className="marketing-lead-form grid gap-6">
+      <fieldset disabled={status === "loading"} className="grid min-w-0 gap-x-8 gap-y-6 sm:grid-cols-2">
         <Field label="Nombre" name="name" autoComplete="name" required />
         <Field label="Cargo" name="role" autoComplete="organization-title" required />
         <Field label="Correo corporativo" name="workEmail" type="email" autoComplete="email" spellCheck={false} required />
@@ -72,25 +99,39 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
             label="Número aproximado de destinatarios"
             name="recipientCountRange"
             options={["1–20", "21–50", "51–100", "Más de 100"]}
+            required
           />
         ) : (
           <SelectField
             label="Tipo de negocio"
             name="businessType"
             options={["Tienda de tecnología", "Tienda de videojuegos", "Comercio minorista", "Otro"]}
+            required
           />
         )}
-      </div>
+        {isCompanies ? (
+          <>
+            <SelectField label="¿A quién quieres premiar?" name="campaign" options={rewardsCases.map((item) => item.label)} />
+            <SelectField label="Beneficio" name="benefit" options={["Tarjetas con mi marca", "Entretenimiento", "Por definir"]} />
+            <SelectField label="Formato preferido" name="format" options={["Tarjeta física con QR", "Código por correo", "Por definir"]} />
+            <Field label="Fecha objetivo (opcional)" name="targetDate" type="date" />
+            <Field label="Presupuesto por persona en COP (opcional)" name="budget" inputMode="numeric" maxLength={10} pattern="[0-9]{1,10}" />
+          </>
+        ) : (
+          <SelectField label="¿Qué te interesa?" name="interest" options={["Tarjetas con mi marca", "Entretenimiento"]} />
+        )}
+      </fieldset>
 
       <div>
         <label htmlFor={`${audience}-message`} className="marketing-field-label">Mensaje opcional</label>
         <textarea
           id={`${audience}-message`}
           name="message"
-          maxLength={600}
+          maxLength={isCompanies ? MAX_DETAILS_LENGTH : 550}
+          disabled={status === "loading"}
           rows={4}
           className="marketing-field mt-2 min-h-28 resize-y py-3"
-          placeholder={isCompanies ? "Cuéntanos la ocasión y la fecha esperada." : "Cuéntanos sobre tus locales o el tipo de códigos que buscas."}
+          placeholder={isCompanies ? "Cuéntanos la ocasión o qué necesitas coordinar." : "Cuéntanos sobre tus locales o el tipo de códigos que buscas."}
         />
       </div>
 
@@ -115,7 +156,7 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
         className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#2457d6] px-6 text-sm font-semibold text-white hover:bg-[#1d46ad] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2457d6]"
       >
         {status === "loading" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-        {status === "loading" ? "Enviando…" : "Solicitar cuenta"}
+        {status === "loading" ? "Enviando…" : isCompanies ? "Solicitar cotización" : "Solicitar cuenta"}
       </button>
 
       {message && (
@@ -150,11 +191,13 @@ function Field({ label, name, type = "text", ...props }: React.InputHTMLAttribut
   );
 }
 
-function SelectField({ label, name, options }: { label: string; name: string; options: string[] }) {
+function SelectField({ label, name, options, required = false }: {
+  label: string; name: string; options: string[]; required?: boolean;
+}) {
   return (
     <div>
       <label htmlFor={name} className="marketing-field-label">{label}</label>
-      <select id={name} name={name} required className="marketing-field mt-2 bg-white text-[#12333a]">
+      <select id={name} name={name} required={required} className="marketing-field mt-2 bg-white text-[#12333a]">
         <option value="">Selecciona una opción</option>
         {options.map((option) => <option key={option} value={option}>{option}</option>)}
       </select>

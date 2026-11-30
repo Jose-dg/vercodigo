@@ -409,6 +409,28 @@ tr.cursor-pointer:active,
   background: white;
 }
 
+.marketing-choice {
+  min-height: 2.75rem;
+  border: 1px solid #9fb2af;
+  border-radius: 0.65rem;
+  background: white;
+  padding-inline: 0.75rem;
+  color: #12333a;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.marketing-choice[aria-pressed="true"] {
+  border-color: #12333a;
+  background: #12333a;
+  color: white;
+}
+
+.marketing-choice:focus-visible {
+  outline: 2px solid #2457d6;
+  outline-offset: 3px;
+}
+
 .marketing-button-primary:focus-visible,
 .marketing-button-secondary:focus-visible {
   outline: 2px solid #2457d6;

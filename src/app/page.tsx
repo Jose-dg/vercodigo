@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import {
-  ArrowRight, BadgeCheck, BookOpenText, Building2, Check,
-  CircleDollarSign, KeyRound, MapPin, MessageCircle, ScanLine,
+  ArrowRight, BookOpenText, Building2, Check, Gamepad2, Gift,
+  CircleDollarSign, MonitorPlay,
   ShieldCheck, Store, Users,
 } from "lucide-react";
 
@@ -11,10 +10,11 @@ import { LeadForm } from "@/components/marketing/lead-form";
 import { RedemptionLookup } from "@/components/marketing/redemption-lookup";
 import { MarketingFooter } from "@/components/marketing/site-footer";
 import { MarketingHeader } from "@/components/marketing/site-header";
+import { OfferLink } from "@/components/marketing/offer-link";
 import { marketingConfig } from "@/lib/marketing/config";
 
 export const metadata: Metadata = {
-  title: "Vercode | Códigos digitales y tarjetas con QR para tu negocio",
+  title: "Vercode | Tarjetas regalo con tu marca y códigos de entretenimiento",
   description: marketingConfig.brand.description,
   alternates: { canonical: "/" },
   openGraph: {
@@ -44,50 +44,64 @@ const faqs = [
 ] as const;
 
 export default function HomePage() {
-  const catalog = marketingConfig.catalog;
+  const catalog = marketingConfig.catalog.filter((item) => item.status === "available");
 
   return (
     <div className="marketing-page">
       <MarketingHeader />
       <main>
         <section className="marketing-hero">
-          <div className="marketing-container grid items-center gap-14 py-16 lg:grid-cols-[1.08fr_0.92fr] lg:py-24">
+          <div className="marketing-container grid items-center gap-10 py-10 lg:grid-cols-2 lg:py-20">
             <div>
-              <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#cad7d4] bg-white px-3 py-1.5 text-sm text-[#3d5b60]">
-                <MapPin aria-hidden="true" className="size-4 text-[#2457d6]" /> Operación B2B en Colombia
-              </div>
-              <h1 className="max-w-3xl text-4xl font-bold leading-[1.04] tracking-[-0.055em] text-[#12333a] sm:text-6xl lg:text-[4.4rem]">
-                Códigos digitales y tarjetas con QR para vender en tu negocio.
+              <h1 className="max-w-3xl text-balance text-4xl font-bold leading-[1.04] tracking-[-0.055em] text-[#12333a] sm:text-6xl">
+                Tarjetas regalo con tu marca y códigos de entretenimiento.
               </h1>
               <p className="mt-7 max-w-2xl text-lg leading-8 text-[#466267]">
-                Compra códigos o activa tarjetas al momento de la venta. Controla usuarios, saldo y movimientos desde una sola cuenta.
+                Ofrece tarjetas con el nombre de tu tienda, en formato físico con QR o como código por correo. También puedes ofrecer tarjetas regalo de videojuegos y streaming según el catálogo disponible.
               </p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <a href="#solicitar-cuenta" className="marketing-button-primary">Solicitar cuenta <ArrowRight aria-hidden="true" className="size-4" /></a>
-                <a href={marketingConfig.contact.whatsappUrl} className="marketing-button-secondary"><MessageCircle aria-hidden="true" className="size-4" /> Escribir por WhatsApp</a>
+                <OfferLink href="#solicitar-cuenta" offer="store_account" className="marketing-button-primary">Solicitar cuenta <ArrowRight aria-hidden="true" className="size-4" /></OfferLink>
+                <a href="#tarjetas" className="marketing-button-secondary">Ver tarjetas regalo</a>
               </div>
-              <p className="mt-5 max-w-xl text-sm leading-6 text-[#61777a]">
-                Entrega automática según disponibilidad. Condiciones de saldo prepago o crédito aprobado para cada cuenta.
-              </p>
-              <div className="mt-10 max-w-2xl border-t border-[#d4dfdc] pt-6"><RedemptionLookup /></div>
+              <OfferLink href="/empresas" offer="rewards" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#244aa6] underline underline-offset-4">
+                ¿Quieres regalar a un grupo? Explora Rewards para empresas <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+              </OfferLink>
             </div>
             <CardDemo />
           </div>
         </section>
 
-        <section aria-label="Catálogo" className="border-y border-[#dce5e2] bg-white">
-          <div className="marketing-container flex flex-col gap-5 py-7 md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="font-semibold text-[#12333a]">Catálogo configurado para cada cuenta</p>
-              <p className="mt-1 text-sm text-[#61777a]">Marcas, región y disponibilidad se confirman durante la apertura.</p>
-            </div>
-            {catalog.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {catalog.map((item) => <span key={item.name} className="rounded-full border border-[#cad7d4] px-3 py-1.5 text-sm text-[#345158]">{item.name}{item.status === "coming_soon" ? " · Próximamente" : ""}</span>)}
+        <section id="consultar-tarjeta" aria-label="Consultar tarjeta" className="scroll-mt-32 border-y border-[#dce5e2] bg-white py-5">
+          <div className="marketing-container"><div className="max-w-xl"><RedemptionLookup /></div></div>
+        </section>
+
+        <section className="marketing-section bg-[#12333a] text-white">
+          <div className="marketing-container grid gap-10 lg:grid-cols-2">
+            <article id="tarjetas" className="scroll-mt-36 border-t border-white/30 py-6">
+              <Gift aria-hidden="true" className="mb-5 size-8 text-[#a9bcff]" />
+              <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Tarjetas regalo con tu marca</h2>
+              <p className="mt-4 max-w-md leading-7 text-white/80">Tu cliente recibe una tarjeta física con QR o un código por correo, identificado con tu tienda. Acordamos contigo las condiciones de canje.</p>
+              <OfferLink href="#solicitar-cuenta" offer="own_brand" selection={{ field: "interest", value: "Tarjetas con mi marca" }} className="marketing-button-secondary mt-6">Quiero tarjetas con mi marca</OfferLink>
+            </article>
+            <article id="entretenimiento" className="scroll-mt-36 border-t border-white/30 py-6">
+              <div className="mb-5 flex gap-3 text-[#a9bcff]">
+                <Gamepad2 aria-hidden="true" className="size-8" /><MonitorPlay aria-hidden="true" className="size-8" />
               </div>
-            ) : (
-              <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#eef2fb] px-3 py-1.5 text-sm font-medium text-[#244aa6]"><BadgeCheck className="size-4" /> Consulta disponibilidad comercial</span>
-            )}
+              <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Tarjetas regalo de entretenimiento</h2>
+              <p className="mt-4 max-w-md leading-7 text-white/80">Videojuegos y streaming. Confirmamos marcas, denominaciones, región o moneda y condiciones de canje antes de preparar tu pedido.</p>
+              {catalog.length > 0 && (
+                <ul className="mt-4 divide-y divide-white/20 border-y border-white/20">
+                  {catalog.map((item) => (
+                    <li key={`${item.name}-${item.regionOrCurrency ?? ""}-${item.denominations ?? ""}`} className="py-3 text-sm">
+                      <p className="font-semibold">{item.name}</p>
+                      {(item.regionOrCurrency || item.denominations) && <p className="mt-1 text-white/80">{[item.regionOrCurrency, item.denominations].filter(Boolean).join(" · ")}</p>}
+                      <p className="mt-1 text-white/80">{item.redemption || "Consulta la región, denominaciones y condiciones de canje al cotizar."}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <OfferLink href="#solicitar-cuenta" offer="entertainment" selection={{ field: "interest", value: "Entretenimiento" }} className="marketing-button-secondary mt-6">Consultar catálogo</OfferLink>
+            </article>
           </div>
         </section>
 
@@ -103,16 +117,6 @@ export default function HomePage() {
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
-
-        <section id="tarjetas" className="marketing-section bg-[#12333a] text-white">
-          <div className="marketing-container grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-            <div><p className="max-w-xl text-3xl font-semibold leading-tight tracking-[-0.045em] sm:text-5xl">Dos formas de vender. Una sola operación.</p><p className="mt-6 max-w-lg text-base leading-7 text-white/65">Elige el formato que encaja con la venta sin perder trazabilidad en la cuenta del comercio.</p></div>
-            <div className="divide-y divide-white/15 border-y border-white/15">
-              <article className="grid gap-5 py-8 sm:grid-cols-[auto_1fr]"><KeyRound className="size-7 text-[#85a7ff]" aria-hidden="true" /><div><h3 className="text-2xl font-semibold tracking-[-0.03em]">Código directo</h3><p className="mt-3 max-w-xl leading-7 text-white/65">Solicítalo desde la cuenta y entrégalo al comprador cuando esté disponible.</p></div></article>
-              <article className="grid gap-5 py-8 sm:grid-cols-[auto_1fr]"><ScanLine className="size-7 text-[#85a7ff]" aria-hidden="true" /><div><h3 className="text-2xl font-semibold tracking-[-0.03em]">Tarjeta física con QR</h3><p className="mt-3 max-w-xl leading-7 text-white/65">Permanece inactiva en exhibición. El comercio la activa al vender y el comprador consulta su código desde la tarjeta.</p></div></article>
-            </div>
           </div>
         </section>
 
@@ -178,9 +182,9 @@ export default function HomePage() {
                   </div>
                 </dl>
 
-                <Link href="/empresas" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-[#244aa6] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2457d6]">
+                <OfferLink href="/empresas" offer="rewards" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-[#244aa6] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2457d6]">
                   ¿Necesitas regalos o incentivos corporativos? <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
+                </OfferLink>
               </div>
 
               <div className="py-12 lg:py-16 lg:pl-16">

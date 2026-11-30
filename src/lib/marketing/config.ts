@@ -1,6 +1,9 @@
 export type MarketingCatalogItem = {
   name: string;
   status: "available" | "coming_soon";
+  regionOrCurrency?: string;
+  denominations?: string;
+  redemption?: string;
 };
 
 function parseCatalog(value?: string): MarketingCatalogItem[] {
@@ -11,10 +14,15 @@ function parseCatalog(value?: string): MarketingCatalogItem[] {
     .map((entry) => entry.trim())
     .filter(Boolean)
     .map((entry) => {
-      const [name, rawStatus] = entry.split(":").map((part) => part.trim());
+      // Keep existing Name:status entries. Optional pipe fields describe a confirmed offer.
+      const [offer, regionOrCurrency, denominations, redemption] = entry.split("|").map((part) => part.trim());
+      const [name, rawStatus] = offer.split(":").map((part) => part.trim());
       return {
         name,
         status: rawStatus === "coming_soon" ? "coming_soon" : "available",
+        regionOrCurrency,
+        denominations,
+        redemption,
       };
     });
 }
@@ -30,7 +38,7 @@ export const marketingConfig = {
     canonicalUrl:
       process.env.NEXT_PUBLIC_MARKETING_URL ?? "https://vercode.me",
     description:
-      "Códigos digitales y tarjetas con QR para vender en tiendas y empresas.",
+      "Tarjetas regalo con tu marca, códigos de entretenimiento y Rewards para empresas en Colombia.",
   },
   market: {
     countryCode: "CO",

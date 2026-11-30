@@ -151,3 +151,11 @@ export function trackPersistedLead(audience: "stores" | "companies") {
     // A third-party analytics error must not change a completed submission.
   }
 }
+
+export function trackOfferAction(event: "offer_click" | "offer_demo_start", offer: string) {
+  try {
+    sendAnalyticsEvent(event, { offer });
+  } catch {
+    // Measurement must not interrupt navigation or demos.
+  }
+}

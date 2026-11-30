@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, LockKeyhole, ScanLine, Store } from "lucide-react";
+import { LockKeyhole, QrCode, ScanLine, Store } from "lucide-react";
+import { GiftEmail } from "./gift-email";
+import { trackOfferAction } from "@/lib/marketing/browser-analytics";
 
 const stages = [
   {
@@ -23,32 +25,52 @@ const stages = [
 
 export function CardDemo() {
   const [stage, setStage] = useState(0);
-  const [copied, setCopied] = useState(false);
+  const [format, setFormat] = useState<"qr" | "email">("qr");
   const current = stages[stage];
+  const storeName = "Casa Lima";
 
   const advance = () => {
-    setCopied(false);
+    if (stage === 0) trackOfferAction("offer_demo_start", format === "qr" ? "gift_qr" : "gift_email");
     setStage((value) => (value + 1) % stages.length);
   };
 
-  const copyExample = async () => {
-    await navigator.clipboard.writeText("VCDE-EJEMPLO-2026");
-    setCopied(true);
-  };
-
   return (
-    <div className="marketing-demo" aria-label="Demostración de una tarjeta Vercode">
+    <div id="demo-tarjetas" className="marketing-demo scroll-mt-32" aria-label="Demostración de una tarjeta regalo">
+      <div className="mb-4 flex flex-wrap gap-2" aria-label="Formato de la tarjeta">
+        {(["qr", "email"] as const).map((option) => (
+          <button key={option} type="button" aria-pressed={format === option} className="marketing-choice"
+            onClick={() => { setFormat(option); setStage(0); }}>
+            {option === "qr" ? "Tarjeta física con QR" : "Código por correo"}
+          </button>
+        ))}
+      </div>
+      {format === "email" ? (
+        <div className="rounded-[2rem] border border-[#cad7d4] bg-[#e7edf9] p-5 sm:p-7">
+          <p className="mb-4 text-sm font-semibold text-[#526a6e]">Demostración</p>
+          <div aria-live="polite">
+            <GiftEmail sender={storeName} title="Tienes un regalo de Casa Lima" product="Tarjeta regalo de Casa Lima" ready={stage === 1} />
+          </div>
+          <button type="button" className="marketing-button-primary mt-5 w-full" onClick={() => {
+            if (stage === 0) trackOfferAction("offer_demo_start", "gift_email");
+            setStage(stage === 0 ? 1 : 0);
+          }}>
+            {stage === 0 ? "Simular envío por correo" : "Reiniciar demostración"}
+          </button>
+        </div>
+      ) : (
+      <>
       <div className="marketing-card-shell">
         <div className="flex items-center justify-between gap-4 border-b border-white/15 pb-5">
-          <span className="text-lg font-semibold tracking-[-0.03em]">Vercode</span>
+          <span className="text-lg font-semibold tracking-[-0.03em]">{storeName}</span>
           <span className="rounded-full border border-white/20 px-3 py-1 text-xs text-white/70">
             Demostración
           </span>
         </div>
 
-        <div className="flex min-h-[250px] flex-col justify-between py-7">
+        <div className="flex min-h-[225px] flex-col justify-between py-7" aria-live="polite">
           <div>
-            <div className="mb-6 flex size-12 items-center justify-center rounded-full bg-white/10">
+            <div className="mb-5 flex justify-between gap-4">
+            <div className="flex size-12 items-center justify-center rounded-full bg-white/10">
               {stage === 0 ? (
                 <LockKeyhole aria-hidden="true" />
               ) : stage === 1 ? (
@@ -57,6 +79,9 @@ export function CardDemo() {
                 <ScanLine aria-hidden="true" />
               )}
             </div>
+            <QrCode aria-hidden="true" className="size-14 rounded-md bg-white p-2 text-[#12333a]" />
+            </div>
+            <p className="mb-2 text-lg font-semibold">Tarjeta regalo</p>
             <p className="text-sm text-white/60">Estado de la tarjeta</p>
             <p className="mt-1 text-2xl font-semibold tracking-[-0.035em]">{current.title}</p>
             <p className="mt-3 max-w-sm text-sm leading-6 text-white/70">{current.copy}</p>
@@ -69,14 +94,6 @@ export function CardDemo() {
                 <code className="text-sm font-semibold tracking-[0.08em] sm:text-base">
                   VCDE-EJEMPLO-2026
                 </code>
-                <button
-                  type="button"
-                  className="rounded-lg p-2 text-white/75 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                  onClick={copyExample}
-                  aria-label="Copiar código de demostración"
-                >
-                  {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                </button>
               </div>
             </div>
           )}
@@ -107,6 +124,8 @@ export function CardDemo() {
           </button>
         ))}
       </div>
+      </>
+      )}
     </div>
   );
 }

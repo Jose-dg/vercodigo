@@ -22,7 +22,7 @@ export function RedemptionLookup() {
   return (
     <form onSubmit={submit} className="mt-5" noValidate>
       <label htmlFor="card-id" className="text-sm font-medium text-[#12333a]">
-        ¿Recibiste una tarjeta?
+        ¿Ya tienes una tarjeta? Consulta tu código
       </label>
       <p className="mt-1 text-sm text-[#526a6e]">Ingresa el identificador impreso junto al QR.</p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { hasConfiguredLegalIdentity, marketingConfig } from "@/lib/marketing/config";
 import { MarketingAnalytics } from "./marketing-analytics";
+import { OfferLink } from "./offer-link";
 
 export function MarketingFooter() {
   return (
@@ -12,7 +13,7 @@ export function MarketingFooter() {
             Vercode
           </Link>
           <p className="mt-3 max-w-md text-sm leading-6 text-[#526a6e]">
-            Infraestructura para que comercios y empresas gestionen códigos digitales y tarjetas con QR.
+            Tarjetas regalo con tu marca, códigos de entretenimiento y campañas de Rewards para empresas.
           </p>
           {hasConfiguredLegalIdentity && (
             <p className="mt-4 text-xs leading-5 text-[#6c8082]">
@@ -22,7 +23,8 @@ export function MarketingFooter() {
           )}
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-[#526a6e]">
-          <Link href="/empresas" className="hover:text-[#12333a]">Empresas</Link>
+          <OfferLink href="/empresas" offer="rewards" className="hover:text-[#12333a]">Rewards para empresas</OfferLink>
+          <Link href="/#consultar-tarjeta" className="hover:text-[#12333a]">Consultar mi código</Link>
           <Link href="/login" className="hover:text-[#12333a]">Iniciar sesión</Link>
           <MarketingAnalytics />
           {marketingConfig.contact.linkedinUrl && (

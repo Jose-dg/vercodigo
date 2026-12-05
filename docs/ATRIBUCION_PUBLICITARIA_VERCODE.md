@@ -1,5 +1,7 @@
 # Atribución publicitaria de Vercode
 
+> Desde dic-2026 también hay píxel de Meta, LinkedIn Insight, Conversions API y atribución first/last touch. Ver [growth-tracking.md](growth-tracking.md), que reemplaza los pasos de Meta de esta guía.
+
 La bandeja **Administración → Solicitudes** muestra todos los registros guardados en Postgres. GA4 muestra las visitas y solicitudes de las páginas públicas que pudo medir con consentimiento.
 
 En **Administración → Visitas** (o **Marketing** para la cuenta delegada) se pueden consultar las métricas diarias en hora de Bogotá. El informe cuenta vistas y navegadores con consentimiento desde el despliegue del módulo, con desglose por página y campaña. El estado de sesión se determina en el servidor y se guarda como un indicador, sin guardar el ID de la cuenta junto a la visita. Las altas del portal y solicitudes se cuentan aparte y pueden ocurrir sin una visita medida.
@@ -14,7 +16,7 @@ En **Administración → Visitas** (o **Marketing** para la cuenta delegada) se 
 
 4. En GA4 marcar `generate_lead` como evento clave. Crear la dimensión personalizada de evento `audience` para desglosar tiendas y empresas. En **Informes → Adquisición → Adquisición de tráfico**, usar fuente, medio y campaña de sesión y seleccionar `generate_lead` en eventos clave.
 5. Vincular Google Ads a la propiedad de GA4 y activar el etiquetado automático. Añadir un sufijo de URL final con `utm_source=google&utm_medium=cpc&utm_campaign=nombre-campana` a cada campaña. Conservar el identificador de clic al atravesar cualquier redirección.
-6. En los anuncios de Facebook e Instagram usar `utm_source=facebook` o `utm_source=instagram`, `utm_medium=paid_social`, `utm_campaign=nombre-campana` y `utm_content=nombre-anuncio`. Mantener códigos sin espacios ni datos personales. En enlaces a la sección de solicitud, colocar el query antes del fragmento.
+6. En los anuncios de Facebook e Instagram usar `utm_source=facebook` o `utm_source=instagram`, `utm_medium=paid_social`, `utm_campaign=nombre-campana` y `utm_content=nombre-anuncio` (opcional `utm_term`). Meta agrega `fbclid` solo; se guarda para `_fbc` y la atribución. Mantener códigos sin espacios ni datos personales. En enlaces a la sección de solicitud, colocar el query antes del fragmento.
 
 ```text
 https://www.vercode.me/?utm_source=instagram&utm_medium=paid_social&utm_campaign=cuentas-tiendas&utm_content=video-01#solicitar-cuenta

@@ -12,17 +12,28 @@ enum MarketingLeadAudience {
   companies
 }
 
+/// Cómo llegó el lead: formulario, clic en WhatsApp (solo ref y atribución) o descarga de un recurso.
+enum MarketingLeadChannel {
+  form
+  whatsapp
+  resource
+}
+
 model MarketingLead {
   id                   String                @id @db.Uuid
   submittedAt          DateTime              @default(now()) @db.Timestamptz(3)
   formVersion          String
   audience             MarketingLeadAudience
-  name                 String
-  role                 String
-  workEmail            String
+  name                 String?
+  role                 String?
+  workEmail            String?
   whatsapp             String?
-  companyName          String
+  companyName          String?
   country              String
+  city                 String?
+  /// Código corto que viaja en el mensaje de WhatsApp ("[ref: T7K2]") para unir el chat con la campaña.
+  refCode              String?               @unique
+  channel              MarketingLeadChannel  @default(form)
   businessType         String?
   recipientCountRange  String?
   message              String?

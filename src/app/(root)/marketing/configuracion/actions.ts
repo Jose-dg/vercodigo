@@ -25,6 +25,8 @@ export async function updateMeasurement(_previous: State, form: FormData): Promi
     metaDomainVerification: form.get("metaDomainVerification") ?? "",
     metaTestEventCode: form.get("metaTestEventCode") ?? "",
     conversionValueMode: form.get("conversionValueMode") ?? "margin",
+    calcomLink: form.get("calcomLink") ?? "",
+    wellbeingCalendarUrl: form.get("wellbeingCalendarUrl") ?? "",
     estimatedMargin: Number(String(form.get("estimatedMargin") ?? "").replace(",", ".")),
   });
   if (!config.success) return { ok: false, message: config.error.issues[0].message };
@@ -36,6 +38,7 @@ export async function updateMeasurement(_previous: State, form: FormData): Promi
   }
   revalidatePath("/marketing/configuracion");
   revalidatePath("/admin/solicitudes");
+  revalidatePath("/empresas");
   return { ok: true, message: "Configuración guardada." };
 }
 

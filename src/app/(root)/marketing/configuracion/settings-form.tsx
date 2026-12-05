@@ -67,6 +67,18 @@ export function MeasurementForm({ settings }: { settings: MeasurementSettings })
         <input type="checkbox" name="enabled" checked={draft.enabled} onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} />
         Activar medición en Vercode
       </label>
+      <h2 className="pt-2 font-semibold">Landings</h2>
+      <label className="block space-y-1 text-sm">
+        <span>Agenda de Cal.com para /empresas (usuario/evento)</span>
+        <Input name="calcomLink" maxLength={120} placeholder="vercode/reunion" value={draft.calcomLink}
+          onChange={(event) => setDraft({ ...draft, calcomLink: event.target.value })} autoComplete="off" spellCheck={false} />
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span>Enlace del Calendario de bienestar 2027 (archivo descargable)</span>
+        <Input name="wellbeingCalendarUrl" type="url" maxLength={500} placeholder="https://…/calendario-bienestar-2027.pdf" value={draft.wellbeingCalendarUrl}
+          onChange={(event) => setDraft({ ...draft, wellbeingCalendarUrl: event.target.value })} autoComplete="off" spellCheck={false} />
+      </label>
+      <p className="text-sm text-muted-foreground">Sin enlace, la sección de descarga no aparece en /empresas.</p>
       <Button type="submit" disabled={pending}>{pending ? "Guardando…" : "Guardar configuración"}</Button>
       <Feedback result={result} />
     </form>

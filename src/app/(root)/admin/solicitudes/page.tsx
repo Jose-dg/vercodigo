@@ -18,7 +18,9 @@ const dateFormat = new Intl.DateTimeFormat("es-CO", {
 });
 const selectClass = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 
-type Filters = { from?: string; to?: string; audience?: string; source?: string; page?: string };
+type Filters = { from?: string; to?: string; audience?: string; source?: string; ref?: string; page?: string };
+
+const CHANNEL_LABELS = { form: "Formulario", whatsapp: "WhatsApp", resource: "Descarga" } as const;
 
 function localDay(value: unknown) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
@@ -52,11 +54,13 @@ export default async function MarketingLeadsPage({ searchParams }: { searchParam
   const until = to && new Date(to.getTime() + 86_400_000);
   const audience = params.audience === "stores" || params.audience === "companies" ? params.audience : undefined;
   const source = typeof params.source === "string" ? params.source.trim().slice(0, 120) : "";
+  const ref = typeof params.ref === "string" ? params.ref.trim().toUpperCase().slice(0, 4) : "";
   const page = typeof params.page === "string" && /^\d{1,6}$/.test(params.page) ? Math.max(1, Number(params.page)) : 1;
   const sourceIsExternalHost = /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(source) && externalDomain(`https://${source}`);
 
   const where: Prisma.MarketingLeadWhereInput = {
     audience,
+    refCode: ref ? { startsWith: ref } : undefined,
     submittedAt: from || until ? { gte: from, lt: until } : undefined,
     OR: source ? [
       { utmSource: { equals: source, mode: "insensitive" } },
@@ -84,6 +88,7 @@ export default async function MarketingLeadsPage({ searchParams }: { searchParam
     if (to && params.to) query.set("to", params.to);
     if (audience) query.set("audience", audience);
     if (source) query.set("source", source);
+    if (ref) query.set("ref", ref);
     return `${PATH}?${query}`;
   }
 
@@ -106,6 +111,7 @@ export default async function MarketingLeadsPage({ searchParams }: { searchParam
           </select>
         </label>
         <label className="space-y-1 text-sm">Fuente<Input name="source" defaultValue={source} maxLength={120} placeholder="google o dominio" /></label>
+        <label className="space-y-1 text-sm">Ref. WhatsApp<Input name="ref" defaultValue={ref} maxLength={4} placeholder="7KQ2" className="w-24 uppercase" /></label>
         <Button type="submit">Filtrar</Button>
         <Link href={PATH} className={buttonVariants({ variant: "ghost" })}>Limpiar</Link>
       </form>
@@ -114,30 +120,34 @@ export default async function MarketingLeadsPage({ searchParams }: { searchParam
         <Table>
           <TableHeader><TableRow>
             <TableHead>Fecha</TableHead><TableHead>Empresa</TableHead><TableHead>Contacto</TableHead>
-            <TableHead>Audiencia</TableHead><TableHead>Origen</TableHead><TableHead>Detalle</TableHead>
+            <TableHead>Audiencia</TableHead><TableHead>Canal</TableHead><TableHead>Origen</TableHead><TableHead>Detalle</TableHead>
           </TableRow></TableHeader>
           <TableBody>
-            {rows.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+            {rows.length === 0 && <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
               No hay solicitudes para estos filtros.
             </TableCell></TableRow>}
             {rows.slice(0, PAGE_SIZE).map((lead) => (
               <TableRow key={lead.id} className="align-top">
                 <TableCell>{dateFormat.format(lead.submittedAt)}</TableCell>
-                <TableCell className="max-w-56 whitespace-normal wrap-break-word font-medium">{lead.companyName}</TableCell>
+                <TableCell className="max-w-56 whitespace-normal wrap-break-word font-medium">{lead.companyName || "—"}</TableCell>
                 <TableCell className="max-w-64 whitespace-normal wrap-break-word">
-                  {lead.name}<span className="block text-muted-foreground">{lead.workEmail}</span>
+                  {lead.name || "Sin nombre"}<span className="block text-muted-foreground">{lead.workEmail || lead.whatsapp || "—"}</span>
                 </TableCell>
                 <TableCell>{lead.audience === "stores" ? "Tiendas" : "Empresas"}</TableCell>
+                <TableCell>
+                  {CHANNEL_LABELS[lead.channel]}
+                  {lead.refCode && <span className="block font-mono text-muted-foreground">ref {lead.refCode}</span>}
+                </TableCell>
                 <TableCell className="max-w-56 whitespace-normal wrap-break-word">
                   {lead.utmSource || externalDomain(lead.referrer) || "Sin atribución"}
                   {lead.utmCampaign && <span className="block text-muted-foreground">{lead.utmCampaign}</span>}
                 </TableCell>
                 <TableCell>
                   <details className="min-w-24 max-w-80 whitespace-normal">
-                    <summary className="cursor-pointer underline underline-offset-4">Ver detalle<span className="sr-only"> de {lead.companyName}</span></summary>
+                    <summary className="cursor-pointer underline underline-offset-4">Ver detalle<span className="sr-only"> de {lead.companyName || lead.name || lead.refCode || "la solicitud"}</span></summary>
                     <dl className="mt-3 space-y-2 wrap-break-word">
                       {[
-                        ["Cargo", lead.role], ["WhatsApp", lead.whatsapp], ["Tipo de negocio", lead.businessType],
+                        ["Cargo", lead.role], ["WhatsApp", lead.whatsapp], ["Ciudad", lead.city], ["Tipo de negocio", lead.businessType],
                         ["Destinatarios", lead.recipientCountRange], ["Mensaje", lead.message],
                         ["Consentimiento comercial", lead.consent ? "Aceptado" : "Sin registrar"],
                         ["Página de llegada", lead.landingPath], ["Referencia", lead.referrer],

@@ -5,7 +5,8 @@ import { z } from "zod";
 
 import { actorIsPlatform, getAuthenticatedActor } from "@/lib/auth/actor";
 import { measurementSettingsSchema } from "@/lib/marketing/measurement-settings";
-import { canManageMeasurement, saveMeasurementEditor, saveMeasurementSettings } from "@/lib/marketing/measurement-store";
+import { canManageMeasurement, saveMeasurementEditor } from "@/lib/marketing/measurement-access";
+import { saveMeasurementSettings } from "@/lib/marketing/measurement-store";
 import prisma from "@/lib/prisma";
 
 type State = { ok: boolean; message: string };
@@ -19,6 +20,12 @@ export async function updateMeasurement(_previous: State, form: FormData): Promi
     measurementId: form.get("measurementId") ?? "",
     propertyId: form.get("propertyId") ?? "",
     cookiebotId: form.get("cookiebotId") ?? "",
+    metaPixelId: form.get("metaPixelId") ?? "",
+    linkedinPartnerId: form.get("linkedinPartnerId") ?? "",
+    metaDomainVerification: form.get("metaDomainVerification") ?? "",
+    metaTestEventCode: form.get("metaTestEventCode") ?? "",
+    conversionValueMode: form.get("conversionValueMode") ?? "margin",
+    estimatedMargin: Number(String(form.get("estimatedMargin") ?? "").replace(",", ".")),
   });
   if (!config.success) return { ok: false, message: config.error.issues[0].message };
 

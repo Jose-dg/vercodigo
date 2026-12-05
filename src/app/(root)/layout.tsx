@@ -7,7 +7,7 @@ import { AuthProvider } from "@/components/auth/auth-provider"
 import { PasswordChangeNudge } from "@/components/auth/password-change-nudge"
 import { OpenProfileFromUrl } from "@/components/settings/open-profile-from-url"
 import { actorIsPlatform, getActorCompanyName, requireAuthenticatedActor } from "@/lib/auth/actor"
-import { canManageMeasurement } from "@/lib/marketing/measurement-store"
+import { canManageMeasurement } from "@/lib/marketing/measurement-access"
 
 export default async function DashboardLayout({
   children,

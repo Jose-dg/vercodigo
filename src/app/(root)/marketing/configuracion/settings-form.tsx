@@ -16,11 +16,18 @@ function Feedback({ result }: { result: typeof initial }) {
 
 export function MeasurementForm({ settings }: { settings: MeasurementSettings }) {
   const [draft, setDraft] = useState(settings);
+  const [margin, setMargin] = useState(String(settings.estimatedMargin));
   const [result, save, pending] = useActionState(updateMeasurement, initial);
   const fields = [
     { key: "measurementId", label: "ID de medición de Google Analytics", placeholder: "G-XXXXXXXXXX" },
     { key: "propertyId", label: "ID de propiedad de Google Analytics", placeholder: "123456789" },
     { key: "cookiebotId", label: "ID del grupo de dominios de Cookiebot", placeholder: "00000000-0000-0000-0000-000000000000" },
+  ] as const;
+  const adFields = [
+    { key: "metaPixelId", label: "ID del píxel de Meta", placeholder: "123456789012345" },
+    { key: "metaDomainVerification", label: "Código de verificación de dominio de Meta", placeholder: "abc123def456ghi789" },
+    { key: "metaTestEventCode", label: "Código de prueba de Meta (solo mientras pruebas)", placeholder: "TEST12345" },
+    { key: "linkedinPartnerId", label: "Partner ID de LinkedIn Insight", placeholder: "1234567" },
   ] as const;
   return (
     <form action={save} className="space-y-4 rounded-lg border p-5">
@@ -33,6 +40,29 @@ export function MeasurementForm({ settings }: { settings: MeasurementSettings })
         </label>
       ))}
       <p className="text-sm text-muted-foreground">El ID de propiedad es opcional y habilita el enlace al informe en la bandeja.</p>
+      <h2 className="pt-2 font-semibold">Meta y LinkedIn</h2>
+      <p className="text-sm text-muted-foreground">El píxel y LinkedIn solo cargan con consentimiento de marketing y nunca en la página de canje. El token de Conversions API se configura como secreto en Vercel.</p>
+      {adFields.map((field) => (
+        <label key={field.key} className="block space-y-1 text-sm">
+          <span>{field.label}</span>
+          <Input name={field.key} maxLength={64} placeholder={field.placeholder} value={draft[field.key]}
+            onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} autoComplete="off" spellCheck={false} />
+        </label>
+      ))}
+      <p className="text-sm text-muted-foreground">Borra el código de prueba antes de lanzar la pauta: con él, Meta no usa los eventos para optimizar.</p>
+      <label className="block space-y-1 text-sm">
+        <span>Valor de conversión enviado a Meta</span>
+        <select name="conversionValueMode" value={draft.conversionValueMode} className="h-9 w-full rounded-md border bg-transparent px-3"
+          onChange={(event) => setDraft({ ...draft, conversionValueMode: event.target.value as MeasurementSettings["conversionValueMode"] })}>
+          <option value="margin">Utilidad estimada (monto × margen)</option>
+          <option value="revenue">Monto de la compra</option>
+        </select>
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span>Margen estimado (0 a 1, ej. 0.075 = 7,5 %)</span>
+        <Input name="estimatedMargin" inputMode="decimal" maxLength={8} value={margin}
+          onChange={(event) => setMargin(event.target.value)} autoComplete="off" />
+      </label>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="enabled" checked={draft.enabled} onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} />
         Activar medición en Vercode

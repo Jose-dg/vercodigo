@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import { actorIsPlatform, requireAuthenticatedActor } from "@/lib/auth/actor";
-import { canManageMeasurement, getMeasurementEditorId, getMeasurementSettings } from "@/lib/marketing/measurement-store";
+import { canManageMeasurement, getMeasurementEditorId } from "@/lib/marketing/measurement-access";
+import { getMeasurementSettings } from "@/lib/marketing/measurement-store";
 import prisma from "@/lib/prisma";
 import { MeasurementEditorForm, MeasurementForm } from "./settings-form";
 

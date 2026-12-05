@@ -5,7 +5,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireAuthenticatedActor } from "@/lib/auth/actor";
-import { canManageMeasurement, getMeasurementSettings } from "@/lib/marketing/measurement-store";
+import { canManageMeasurement } from "@/lib/marketing/measurement-access";
+import { getMeasurementSettings } from "@/lib/marketing/measurement-store";
 import { getDailyMarketingVisits } from "@/lib/marketing/visit-store";
 
 const format = new Intl.NumberFormat("es-CO");

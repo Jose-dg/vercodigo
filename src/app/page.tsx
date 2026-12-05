@@ -12,8 +12,12 @@ import { MarketingFooter } from "@/components/marketing/site-footer";
 import { MarketingHeader } from "@/components/marketing/site-header";
 import { OfferLink } from "@/components/marketing/offer-link";
 import { marketingConfig } from "@/lib/marketing/config";
+import { getMeasurementSettings } from "@/lib/marketing/measurement-store";
 
-export const metadata: Metadata = {
+// La página sigue estática; la configuración de marketing (verificación de Meta) se relee cada hora.
+export const revalidate = 3600;
+
+const baseMetadata: Metadata = {
   title: "Vercode | Tarjetas regalo con tu marca y códigos de entretenimiento",
   description: marketingConfig.brand.description,
   alternates: { canonical: "/" },
@@ -26,6 +30,16 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  try {
+    const { metaDomainVerification } = await getMeasurementSettings();
+    if (metaDomainVerification) return { ...baseMetadata, other: { "facebook-domain-verification": metaDomainVerification } };
+  } catch {
+    // Sin base disponible (p. ej. en el build) la página sale sin la etiqueta y se completa al revalidar.
+  }
+  return baseMetadata;
+}
 
 const howItWorks = [
   ["Solicita tu cuenta", "Cuéntanos sobre tu empresa y el equipo comercial revisará la solicitud."],

@@ -27,10 +27,8 @@ function parseCatalog(value?: string): MarketingCatalogItem[] {
     });
 }
 
-const whatsappNumber = process.env.NEXT_PUBLIC_VERCODE_WHATSAPP?.replace(/\D/g, "") ?? "";
-const whatsappMessage = encodeURIComponent(
-  "Hola, quiero conocer cómo abrir una cuenta para mi empresa.",
-);
+/** Número de ventas para wa.me (solo dígitos). Vacío: los botones de WhatsApp llevan al formulario. */
+export const whatsappNumber = process.env.NEXT_PUBLIC_VERCODE_WHATSAPP?.replace(/\D/g, "") ?? "";
 
 export const marketingConfig = {
   brand: {
@@ -38,7 +36,7 @@ export const marketingConfig = {
     canonicalUrl:
       process.env.NEXT_PUBLIC_MARKETING_URL ?? "https://vercode.me",
     description:
-      "Tarjetas regalo con tu marca, códigos de entretenimiento y Rewards para empresas en Colombia.",
+      "Distribuidor de códigos digitales y tarjetas regalo con tu marca para tiendas y empresas en Colombia.",
   },
   market: {
     countryCode: "CO",
@@ -47,12 +45,7 @@ export const marketingConfig = {
   },
   contact: {
     email: process.env.NEXT_PUBLIC_VERCODE_CONTACT_EMAIL ?? "",
-    supportHours: process.env.NEXT_PUBLIC_VERCODE_SUPPORT_HOURS ?? "",
-    whatsappUrl: whatsappNumber
-      ? `https://wa.me/${whatsappNumber}?text=${whatsappMessage}`
-      : "#solicitar-cuenta",
     linkedinUrl: process.env.NEXT_PUBLIC_VERCODE_LINKEDIN ?? "",
-    schedulingUrl: process.env.NEXT_PUBLIC_VERCODE_SCHEDULING_URL ?? "",
   },
   company: {
     legalName: process.env.NEXT_PUBLIC_VERCODE_LEGAL_NAME ?? "",

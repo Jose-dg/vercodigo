@@ -29,7 +29,9 @@ test("la URL de GA4 excluye el fragmento, parámetros privados y clics sin conse
 test("delimita la medición a las páginas comerciales; la revelación de códigos nunca se mide", () => {
   assert.equal(publicMarketingPath("/"), true);
   assert.equal(publicMarketingPath("/empresas"), true);
-  for (const path of ["/scan/example", "/scan", "/admin/solicitudes", "/login", "/overview", "/codes", "/privacidad", "/guias/psn"]) {
+  assert.equal(publicMarketingPath("/tiendas/gamer"), true);
+  assert.equal(publicMarketingPath("/tiendas/tecnologia"), true);
+  for (const path of ["/scan/example", "/scan", "/admin/solicitudes", "/login", "/overview", "/codes", "/privacidad", "/guias/psn", "/_brand", "/tiendas", "/tiendas/otra"]) {
     assert.equal(publicMarketingPath(path), false, path);
   }
 });

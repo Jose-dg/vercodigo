@@ -47,10 +47,10 @@ test("el árbol de /scan/[uuid] no importa medición, píxeles ni tracking", () 
   const scanDir = join(src, "app", "scan", "[uuid]");
   const { files, packages } = moduleGraph([join(scanDir, "page.tsx"), join(scanDir, "layout.tsx")]);
   assert.ok(files.length > 3, "el grafo debe incluir la vista de canje");
-  const forbidden = files.filter((file) => /components\/marketing\/|lib\/marketing\/browser-analytics|lib\/tracking\//.test(file));
+  const forbidden = files.filter((file) => /components\/marketing\/|components\/brand\/|app\/\(brand\)\/|lib\/marketing\/browser-analytics|lib\/tracking\//.test(file));
   assert.deepEqual(forbidden, []);
   for (const file of files) {
-    assert.doesNotMatch(readFileSync(file, "utf8"), /googletagmanager|connect\.facebook\.net|fbevents|snap\.licdn|lintrk|gtag\(|fbq\(/, file);
+    assert.doesNotMatch(readFileSync(file, "utf8"), /googletagmanager|connect\.facebook\.net|fbevents|snap\.licdn|lintrk|gtag\(|fbq\(|cal\.com/, file);
   }
   assert.deepEqual(packages.filter((name) => /analytics|gtm|pixel|tag-manager|@vercel\/analytics/.test(name)), []);
 });

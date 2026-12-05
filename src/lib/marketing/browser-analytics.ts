@@ -338,11 +338,3 @@ export function trackWhatsAppClick(placement: string, eventId: string) {
     // Measurement must not interrupt navigation.
   }
 }
-
-export function trackOfferAction(event: "offer_click" | "offer_demo_start", offer: string) {
-  try {
-    sendAnalyticsEvent(event, { offer });
-  } catch {
-    // Measurement must not interrupt navigation or demos.
-  }
-}

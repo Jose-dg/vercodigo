@@ -1,7 +1,8 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import type { UserRole } from "@prisma/client";
 import { homePathForRole } from "@/lib/auth/navigation";
+import { isBrandRoute } from "@/lib/marketing/brand-routes";
 import prisma from "@/lib/prisma";
 
 const PLATFORM_ROLES = new Set(["SUPER_ADMIN", "SYSTEM_ADMIN"]);
@@ -23,7 +24,7 @@ function startsWithAny(path: string, prefixes: string[]) {
  * getAuthenticatedActor, que lee rol, empresa y sede de la base en cada solicitud.
  * El proxy de Next 16 corre en Node, por eso puede consultar la base como respaldo.
  */
-export default clerkMiddleware(async (auth, req) => {
+const clerk = clerkMiddleware(async (auth, req) => {
     const path = req.nextUrl.pathname;
     if (!startsWithAny(path, RESTRICTED_PREFIXES)) return NextResponse.next();
 
@@ -58,6 +59,12 @@ export default clerkMiddleware(async (auth, req) => {
     // redirectToSignIn() de las páginas (actor.ts), que lee estas opciones.
     signInUrl: "/login",
 });
+
+/** Las páginas de marca no usan sesión: se sirven sin pasar por Clerk (ver brand-routes). */
+export default function proxy(req: NextRequest, event: NextFetchEvent) {
+    if (isBrandRoute(req.nextUrl.pathname)) return NextResponse.next();
+    return clerk(req, event);
+}
 
 export const config = {
     matcher: [

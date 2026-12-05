@@ -37,7 +37,7 @@ export type LeadAttribution = Campaign & {
  * excluidas: una ruta nueva (p. ej. la revelación /scan/<código>) queda fuera hasta
  * que alguien la agregue aquí a propósito. Los códigos son dinero.
  */
-const MARKETING_PATHS = new Set(["/", "/empresas"]);
+const MARKETING_PATHS = new Set(["/", "/empresas", "/tiendas/gamer", "/tiendas/tecnologia"]);
 
 export function publicMarketingPath(pathname: string) {
   return MARKETING_PATHS.has(pathname);

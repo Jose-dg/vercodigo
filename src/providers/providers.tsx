@@ -3,12 +3,17 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { esMX } from "@clerk/localizations";
 import { shadcn } from "@clerk/ui/themes";
+import { usePathname } from "next/navigation";
+
+import { isBrandRoute } from "@/lib/marketing/brand-routes";
 
 /**
  * Identidad con Clerk (contraseña, Google, Apple, recuperación y sesiones). La
  * autorización (rol, empresa, sede) sigue en nuestra base: ver src/lib/auth/actor.ts.
  */
 export function Providers({ children }: { children: React.ReactNode }) {
+    // Las páginas de marca no usan sesión: sin ClerkProvider no descargan el JS de Clerk.
+    if (isBrandRoute(usePathname() ?? "")) return children;
     return (
         <ClerkProvider
             appearance={{

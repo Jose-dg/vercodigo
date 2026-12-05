@@ -13,28 +13,107 @@ enum MarketingLeadAudience {
 }
 
 model MarketingLead {
-  id                  String                @id @db.Uuid
-  submittedAt         DateTime              @default(now()) @db.Timestamptz(3)
-  formVersion         String
-  audience            MarketingLeadAudience
-  name                String
-  role                String
-  workEmail           String
-  whatsapp            String?
-  companyName         String
-  country             String
-  businessType        String?
-  recipientCountRange String?
-  message             String?
-  consent             Boolean
-  landingPath         String
-  referrer            String?
-  utmSource           String?
-  utmMedium           String?
-  utmCampaign         String?
-  utmContent          String?
+  id                   String                @id @db.Uuid
+  submittedAt          DateTime              @default(now()) @db.Timestamptz(3)
+  formVersion          String
+  audience             MarketingLeadAudience
+  name                 String
+  role                 String
+  workEmail            String
+  whatsapp             String?
+  companyName          String
+  country              String
+  businessType         String?
+  recipientCountRange  String?
+  message              String?
+  consent              Boolean
+  landingPath          String
+  referrer             String?
+  utmSource            String?
+  utmMedium            String?
+  utmCampaign          String?
+  utmContent           String?
+  /// Atribución completa (first/last touch, fbp/fbc) capturada con consentimiento.
+  attributionId        String?               @db.Uuid
+  /// Empresa creada a partir de esta solicitud (conversión del lead).
+  companyId            String?
+  linkedAt             DateTime?             @db.Timestamptz(3)
+  /// Versión de la política de tratamiento de datos aceptada (Ley 1581).
+  consentPolicyVersion String?
+  attribution          MarketingAttribution? @relation(fields: [attributionId], references: [id], onDelete: SetNull)
+  company              Company?              @relation(fields: [companyId], references: [id], onDelete: SetNull)
 
   @@index([submittedAt])
+  @@index([attributionId])
+  @@index([companyId])
+}
+
+enum MarketingSegment {
+  tienda_gamer
+  tienda_tecnologia
+  empresa_rewards
+}
+
+/// Atribución publicitaria de un visitante. first no se sobrescribe; last es la
+/// última visita que trajo parámetros de campaña.
+model MarketingAttribution {
+  id               String            @id @db.Uuid
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  visitorId        String?           @db.Uuid
+  segment          MarketingSegment?
+  marketingConsent Boolean           @default(false)
+  fbp              String?
+  fbc              String?
+  firstAt          DateTime?         @db.Timestamptz(3)
+  firstSource      String?
+  firstMedium      String?
+  firstCampaign    String?
+  firstContent     String?
+  firstTerm        String?
+  firstFbclid      String?
+  firstGclid       String?
+  firstLiFatId     String?
+  firstLandingPage String?
+  firstReferrer    String?
+  lastAt           DateTime?         @db.Timestamptz(3)
+  lastSource       String?
+  lastMedium       String?
+  lastCampaign     String?
+  lastContent      String?
+  lastTerm         String?
+  lastFbclid       String?
+  lastGclid        String?
+  lastLiFatId      String?
+  lastLandingPage  String?
+  lastReferrer     String?
+  leads            MarketingLead[]
+
+  @@index([visitorId])
+}
+
+enum TrackingEventStatus {
+  pending
+  sent
+  failed
+  skipped
+}
+
+/// Envíos a Meta Conversions API. eventId es el event_id de deduplicación; para
+/// hitos de empresa es "<evento>:<companyId>", así el insert ganador es el único envío.
+model TrackingEventLog {
+  id           String              @id @db.Uuid
+  eventId      String              @unique
+  eventName    String
+  companyId    String?
+  leadId       String?             @db.Uuid
+  status       TrackingEventStatus
+  attempts     Int                 @default(0)
+  lastResponse String?
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  sentAt       DateTime?           @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([companyId])
 }
 
 model MarketingVisitor {
@@ -115,6 +194,7 @@ model Company {
   purchaseOriginPhones PurchaseOriginPhone[]
   apiKeys              CompanyApiKey[]
   sandboxDeliveries    SandboxDelivery[]
+  marketingLeads       MarketingLead[]
 }
 
 /// API key de una empresa para la API v1. La key en claro solo existe en la

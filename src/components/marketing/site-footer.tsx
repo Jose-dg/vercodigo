@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { hasConfiguredLegalIdentity, marketingConfig } from "@/lib/marketing/config";
+import { PRIVACY_POLICY_PATH } from "@/lib/marketing/privacy";
 import { MarketingAnalytics } from "./marketing-analytics";
 import { OfferLink } from "./offer-link";
 
@@ -26,6 +27,7 @@ export function MarketingFooter() {
           <OfferLink href="/empresas" offer="rewards" className="hover:text-[#12333a]">Rewards para empresas</OfferLink>
           <Link href="/#consultar-tarjeta" className="hover:text-[#12333a]">Consultar mi código</Link>
           <Link href="/login" className="hover:text-[#12333a]">Iniciar sesión</Link>
+          <Link href={PRIVACY_POLICY_PATH} className="hover:text-[#12333a]">Política de datos</Link>
           <MarketingAnalytics />
           {marketingConfig.contact.linkedinUrl && (
             <a href={marketingConfig.contact.linkedinUrl} rel="noreferrer" target="_blank" className="hover:text-[#12333a]">

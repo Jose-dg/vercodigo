@@ -9,6 +9,7 @@ import { OfferLink } from "@/components/marketing/offer-link";
 import { RewardsDemo } from "@/components/marketing/rewards-demo";
 import { marketingConfig } from "@/lib/marketing/config";
 import { rewardsCases } from "@/lib/marketing/rewards-cases";
+import { WhatsAppLink } from "@/components/marketing/whatsapp-link";
 
 export const metadata: Metadata = {
   title: "Rewards para empresas | Vercode",
@@ -107,7 +108,7 @@ export default function CompaniesPage() {
             <div>
               <h2 className="text-3xl font-semibold tracking-[-0.045em] text-[#12333a] sm:text-5xl">Cotiza tu campaña</h2>
               <p className="mt-5 leading-7 text-[#526a6e]">Revisaremos cantidad, fecha y catálogo disponible antes de confirmar una propuesta. Puedes compartir la lista de destinatarios al coordinar la entrega.</p>
-              {marketingConfig.contact.whatsappUrl.startsWith("https://") && <a href={marketingConfig.contact.whatsappUrl} className="marketing-button-secondary mt-6"><MessageCircle aria-hidden="true" className="size-4" /> Escribir por WhatsApp</a>}
+              {marketingConfig.contact.whatsappUrl.startsWith("https://") && <WhatsAppLink href={marketingConfig.contact.whatsappUrl} placement="empresas_contact" className="marketing-button-secondary mt-6"><MessageCircle aria-hidden="true" className="size-4" /> Escribir por WhatsApp</WhatsAppLink>}
             </div>
             <div className="rounded-2xl bg-white p-6 shadow-[0_24px_70px_rgba(18,51,58,0.09)] sm:p-9"><LeadForm audience="companies" /></div>
           </div>

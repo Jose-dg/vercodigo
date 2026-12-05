@@ -4,9 +4,11 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, MessageCircle } from "lucide-react";
 
 import { marketingConfig } from "@/lib/marketing/config";
-import { leadAttribution, trackPersistedLead } from "@/lib/marketing/browser-analytics";
+import { leadAttribution, newEventId, trackPersistedLead } from "@/lib/marketing/browser-analytics";
+import { PRIVACY_POLICY_PATH } from "@/lib/marketing/privacy";
 import { rewardsCases } from "@/lib/marketing/rewards-cases";
 import { OFFER_SELECTION } from "./offer-link";
+import { WhatsAppLink } from "./whatsapp-link";
 
 const MAX_DETAILS_LENGTH = 350;
 
@@ -52,8 +54,10 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
     const note = String(data.get("message") ?? "").trim();
     if (note) details.push(note);
 
+    const eventId = newEventId();
     const payload = {
       audience,
+      eventId,
       name: data.get("name"),
       role: data.get("role"),
       workEmail: data.get("workEmail"),
@@ -79,7 +83,7 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
       form.reset();
       setStatus("success");
       setMessage(isCompanies ? "Recibimos tu solicitud. Revisaremos las opciones y te contactaremos." : body.message);
-      if (body.persisted === true) trackPersistedLead(audience);
+      if (body.persisted === true) trackPersistedLead(audience, eventId);
     } catch (error) {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : "No fue posible enviar la solicitud.");
@@ -147,7 +151,10 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
           required
           className="mt-1 size-4 rounded border-[#9eb0ad] accent-[#2457d6]"
         />
-        <span>Acepto que Vercode use estos datos para responder esta solicitud comercial.</span>
+        <span>
+          Autorizo a Vercode a tratar mis datos para responder esta solicitud comercial y medir sus campañas, según la{" "}
+          <a href={PRIVACY_POLICY_PATH} target="_blank" rel="noopener" className="font-semibold underline underline-offset-4">política de tratamiento de datos</a>.
+        </span>
       </label>
 
       <button
@@ -173,9 +180,9 @@ export function LeadForm({ audience = "stores" }: LeadFormProps) {
             <span>{message}</span>
           </div>
           {status === "error" && marketingConfig.contact.whatsappUrl !== "#solicitar-cuenta" && (
-            <a href={marketingConfig.contact.whatsappUrl} className="mt-3 inline-flex items-center gap-2 font-semibold underline underline-offset-4">
+            <WhatsAppLink href={marketingConfig.contact.whatsappUrl} placement="lead_form_error" className="mt-3 inline-flex items-center gap-2 font-semibold underline underline-offset-4">
               <MessageCircle aria-hidden="true" className="size-4" /> Escribir por WhatsApp
-            </a>
+            </WhatsAppLink>
           )}
         </div>
       )}

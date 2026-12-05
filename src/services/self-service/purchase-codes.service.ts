@@ -36,6 +36,7 @@ import {
     isOpenCodePurchaseStatus,
     updateOpenCodePurchase,
 } from "@/services/self-service/code-purchase-state";
+import { trackFirstPurchase } from "@/lib/tracking/milestones";
 
 const TERMINAL_FAILURES = new Set(["failed", "cancelled"]);
 const PLATFORM_ROLES = new Set(["SUPER_ADMIN", "SYSTEM_ADMIN"]);
@@ -165,7 +166,7 @@ function persistedCodesOf(purchase: { deliveredCodes: Prisma.JsonValue }) {
  */
 async function settleCodePurchase(purchaseId: string, productName: string, fulfillmentStatus: string) {
     try {
-        return await prisma.$transaction(async (tx) => {
+        const settled = await prisma.$transaction(async (tx) => {
             const won = await updateOpenCodePurchase(tx, purchaseId, {
                 status: "COMPLETED",
                 fulfillmentStatus,
@@ -205,6 +206,9 @@ async function settleCodePurchase(purchaseId: string, productName: string, fulfi
             });
             return current;
         }, { maxWait: 5_000, timeout: 10_000 });
+        // Embudo de pauta: solo dispara si esta es la primera compra de la empresa.
+        if (settled.status === "COMPLETED") trackFirstPurchase(settled.companyId, { codePurchaseId: settled.id });
+        return settled;
     } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
             // The unique (codePurchaseId) invariant rejected a second debit.

@@ -20,6 +20,7 @@ import {
 } from "@/lib/wallet/customer-visibility";
 import type { WalletMovementFilters } from "@/lib/wallet/movement-query";
 import { assertLedgerConsistent, assertOpenPeriod, rebuildWalletLedger } from "./ledger-write";
+import { trackFirstRecharge } from "@/lib/tracking/milestones";
 
 // Cliente Prisma normal o transaccional: todas las funciones de este servicio
 // aceptan `tx` para poder ejecutarse dentro de la $transaction del flujo llamador
@@ -224,7 +225,7 @@ export async function recharge(params: {
     }
 
     try {
-        return await runSerializableTransaction(prisma, async (tx) => {
+        const result = await runSerializableTransaction(prisma, async (tx) => {
             if (params.idempotencyKey) {
                 const previous = await tx.walletTransaction.findUnique({
                     where: { idempotencyKey: params.idempotencyKey },
@@ -263,6 +264,8 @@ export async function recharge(params: {
             const transaction = await tx.walletTransaction.findUniqueOrThrow({ where: { id: created.id } });
             return { transaction, replayed: false };
         });
+        if (!result.replayed) trackFirstRecharge(params.companyId, result.transaction.id);
+        return result;
     } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
             const target = String((error.meta as { target?: unknown } | undefined)?.target ?? "");

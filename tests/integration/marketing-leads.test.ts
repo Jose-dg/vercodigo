@@ -112,3 +112,48 @@ test("responde 503 si Prisma no puede guardar la solicitud", async () => {
   assert.equal((await response.json()).ok, false);
   assert.equal(await prisma.marketingLead.count({ where: { workEmail: lead.workEmail } }), 0);
 });
+
+test("guarda la atribución first/last, la versión de la política y registra el Lead para CAPI solo con consentimiento de marketing", async () => {
+  const first = { at: "2027-01-05T10:00:00.000Z", landingPage: "/", utmSource: "meta", utmCampaign: "test", fbclid: "abc", referrer: "https://l.facebook.com" };
+  const last = { at: "2027-01-06T09:00:00.000Z", landingPage: "/empresas", utmSource: "linkedin" };
+  const eventId = randomUUID();
+  const response = await submit({
+    ...store,
+    workEmail: `attr-${runId}@example.com`,
+    eventId,
+    attribution: {
+      landingPath: "/", utmSource: "meta", utmCampaign: "test", visitorId: randomUUID(), first, last,
+      fbp: "fb.1.1767607200000.1234567890", fbc: "fb.1.1767607200000.abc", marketingConsent: true,
+    },
+  }, "192.0.2.5");
+  assert.equal(response.status, 201);
+  const { requestId } = await response.json();
+  const lead = await prisma.marketingLead.findUniqueOrThrow({ where: { id: requestId }, include: { attribution: true } });
+  assert.equal(lead.consentPolicyVersion, "2026-12-04");
+  assert.equal(lead.attribution?.segment, "tienda_gamer");
+  assert.equal(lead.attribution?.firstSource, "meta");
+  assert.equal(lead.attribution?.firstFbclid, "abc");
+  assert.equal(lead.attribution?.lastSource, "linkedin");
+  assert.equal(lead.attribution?.lastLandingPage, "/empresas");
+  assert.equal(lead.attribution?.fbc, "fb.1.1767607200000.abc");
+  assert.equal(lead.attribution?.marketingConsent, true);
+  const log = await prisma.trackingEventLog.findUniqueOrThrow({ where: { eventId } });
+  assert.equal(log.eventName, "lead");
+  assert.equal(log.leadId, requestId);
+
+  const noConsentEvent = randomUUID();
+  const withoutConsent = await submit({
+    ...store,
+    workEmail: `attr-nc-${runId}@example.com`,
+    eventId: noConsentEvent,
+    attribution: { landingPath: "/", first, last: first, fbp: "fb.1.1767607200000.1234567890", marketingConsent: false },
+  }, "192.0.2.6");
+  const { requestId: plainId } = await withoutConsent.json();
+  const plain = await prisma.marketingLead.findUniqueOrThrow({ where: { id: plainId }, include: { attribution: true } });
+  assert.equal(plain.attribution?.fbp, null);
+  assert.equal(plain.attribution?.marketingConsent, false);
+  assert.equal(await prisma.trackingEventLog.count({ where: { eventId: noConsentEvent } }), 0);
+
+  await prisma.trackingEventLog.deleteMany({ where: { eventId } });
+  await prisma.marketingAttribution.deleteMany({ where: { id: { in: [lead.attributionId!, plain.attributionId!] } } });
+});

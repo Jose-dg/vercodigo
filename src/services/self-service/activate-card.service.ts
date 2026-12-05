@@ -26,6 +26,7 @@ import {
 import { isSettledFulfillmentStatus } from "./fulfillment-lifecycle";
 import { OPEN_ACTIVATION_JOB_STATUSES } from "@/lib/codes/fulfillment-order";
 import { frozenCodeRequestCommand } from "./diem-request-snapshot";
+import { trackFirstPurchase } from "@/lib/tracking/milestones";
 
 type ActivationJobWriter = Pick<typeof prisma, "activationJob">;
 
@@ -396,6 +397,7 @@ export async function processActivationJob(jobId: string) {
             });
             return { status: settled.status, jobId: job.id };
         }
+        if (result.activation) trackFirstPurchase(job.card.store.companyId, { cardActivationId: result.activation.id });
         await writeAuditLog({
             action: "ACTIVATION",
             userId: job.userId!,

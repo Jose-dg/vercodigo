@@ -5,6 +5,7 @@ import type { AuthenticatedActor } from "@/lib/auth/actor";
 import { actorIsPlatform } from "@/lib/auth/actor";
 import { AppError } from "@/lib/errors";
 import prisma from "@/lib/prisma";
+import { trackAccountApproved } from "@/lib/tracking/milestones";
 
 const companyListSelect = {
     id: true, name: true, taxId: true, email: true, phone: true, address: true,
@@ -59,7 +60,10 @@ export type CompanyWriteInput = {
 
 export async function createCompanyForActor(actor: AuthenticatedActor, data: CompanyWriteInput & { taxId: string }) {
     if (!actorIsPlatform(actor)) throw new AppError("Solo plataforma puede crear compañías", 403, "FORBIDDEN");
-    return prisma.company.create({ data, select: companyListSelect });
+    const company = await prisma.company.create({ data, select: companyListSelect });
+    // Embudo de pauta: enlaza la solicitud de origen y avisa a Meta (después de responder).
+    trackAccountApproved(company);
+    return company;
 }
 
 export async function updateCompanyForActor(actor: AuthenticatedActor, id: string, data: Partial<CompanyWriteInput>) {

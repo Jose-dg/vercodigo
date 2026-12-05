@@ -24,7 +24,7 @@
     "test:purchase-origin": "node --test --experimental-strip-types tests/purchase-origin.test.mjs",
     "test:access": "node --test --experimental-strip-types tests/management-access.test.mjs tests/card-bulk-access.test.mjs",
     "test:identity": "node --test --experimental-strip-types tests/identity-domain.test.mjs",
-    "test:growth": "node --test --experimental-strip-types tests/marketing-attribution.test.mjs tests/meta-capi.test.mjs tests/tracking-privacy.test.mjs && TS_NODE_BASEURL=. TS_NODE_TRANSPILE_ONLY=1 TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' node -r ts-node/register -r tsconfig-paths/register --test tests/marketing-browser-analytics.test.ts",
+    "test:growth": "node --test --experimental-strip-types tests/marketing-attribution.test.mjs tests/meta-capi.test.mjs tests/tracking-privacy.test.mjs tests/brand-system.test.mjs && TS_NODE_BASEURL=. TS_NODE_TRANSPILE_ONLY=1 TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' node -r ts-node/register -r tsconfig-paths/register --test tests/marketing-browser-analytics.test.ts",
     "test:growth-integration": "TS_NODE_BASEURL=. TS_NODE_TRANSPILE_ONLY=1 TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' node -r ./tests/support/allow-server-only.cjs -r ts-node/register -r tsconfig-paths/register --test --test-concurrency=1 tests/integration/growth-milestones.test.ts tests/integration/marketing-leads.test.ts",
     "history:blue-panther": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' scripts/import-blue-panther-history.ts",
     "clerk:audit": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' scripts/audit-clerk-identities.ts",

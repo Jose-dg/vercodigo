@@ -71,6 +71,22 @@ const config: Config = {
           ring: "hsl(var(--sidebar-ring))",
         },
         
+        // Sistema de marca Vercode (src/styles/tokens.css). Prefijo vc para no chocar con shadcn.
+        vc: {
+          surface: "var(--vc-surface)",
+          "surface-raised": "var(--vc-surface-raised)",
+          ink: "var(--vc-ink)",
+          "ink-muted": "var(--vc-ink-muted)",
+          brand: "var(--vc-brand)",
+          "on-brand": "var(--vc-on-brand)",
+          "brand-soft": "var(--vc-brand-soft)",
+          accent: "var(--vc-accent)",
+          "on-accent": "var(--vc-on-accent)",
+          success: "var(--vc-success)",
+          line: "var(--vc-line)",
+          danger: "var(--vc-danger)",
+          focus: "var(--vc-focus)",
+        },
         chart: {
           "1": "hsl(var(--chart-1))",
           "2": "hsl(var(--chart-2))",
@@ -79,7 +95,23 @@ const config: Config = {
           "5": "hsl(var(--chart-5))",
         },
       },
+      fontFamily: {
+        "vc-sans": "var(--vc-font-sans)",
+        "vc-mono": "var(--vc-font-mono)",
+      },
+      spacing: {
+        "vc-2": "var(--vc-space-2)",
+        "vc-4": "var(--vc-space-4)",
+        "vc-6": "var(--vc-space-6)",
+        "vc-12": "var(--vc-space-12)",
+      },
+      maxWidth: {
+        "vc-page": "1120px",
+      },
       borderRadius: {
+        "vc-sm": "var(--vc-radius-sm)",
+        "vc-md": "var(--vc-radius-md)",
+        "vc-lg": "var(--vc-radius-lg)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",

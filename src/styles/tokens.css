@@ -1,0 +1,140 @@
+/*
+ * Sistema de marca de Vercode: fuente única de verdad de los tokens.
+ * Referencia: docs/brand.md y https://claude.ai/artifact/BjC4XmsEcAkcqDnAZ62wP6
+ *
+ * El tema oscuro de marca usa data-vc-theme (no data-theme): next-themes escribe
+ * data-theme en <html> según la preferencia del visitante, y el tema de cada
+ * sección de las landings lo decide el diseño, no el sistema operativo.
+ */
+:root,
+[data-vc-theme="light"] {
+  /* Color — tema claro */
+  --vc-surface: #F8F7FC;
+  --vc-surface-raised: #FFFFFF;
+  --vc-ink: #160F24;
+  --vc-ink-muted: #5B5470;
+  --vc-brand: #5B21B6;
+  --vc-on-brand: #FFFFFF;
+  --vc-brand-soft: #EDE7FB;
+  --vc-accent: #2EE59D;
+  --vc-on-accent: #160F24;
+  --vc-success: #0E7C5A;
+  --vc-line: #E2DDF0;
+  --vc-danger: #B42318;
+  /* Anillo de foco: brand en claro; accent en secciones oscuras. */
+  --vc-focus: var(--vc-brand);
+
+  /* Espaciado */
+  --vc-space-2: 8px;
+  --vc-space-4: 16px;
+  --vc-space-6: 24px;
+  --vc-space-12: 48px;
+
+  /* Radios */
+  --vc-radius-sm: 4px;
+  --vc-radius-md: 8px;
+  --vc-radius-lg: 16px;
+}
+
+[data-vc-theme="dark"] {
+  --vc-surface: #160F24;
+  --vc-surface-raised: #201736;
+  --vc-ink: #F8F7FC;
+  --vc-ink-muted: #B3ABC8;
+  --vc-brand: #A78BFA;
+  --vc-on-brand: #160F24;
+  --vc-brand-soft: #2E1F57;
+  --vc-accent: #2EE59D;
+  --vc-on-accent: #160F24;
+  --vc-success: #2EE59D;
+  --vc-line: #2C2340;
+  --vc-danger: #F97066;
+  --vc-focus: var(--vc-accent);
+}
+
+/*
+ * Tipografía. Las variables --font-* las define next/font en el layout de marca;
+ * se declaran también en cada [data-vc-theme] para que var() se resuelva donde
+ * esas variables existen (en :root no existen y quedan en las alternativas).
+ */
+:root,
+[data-vc-theme] {
+  --vc-font-sans: var(--font-manrope, system-ui), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --vc-font-mono: var(--font-jetbrains, ui-monospace), ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+/* Un elemento con data-vc-theme pinta su propio fondo y texto. */
+[data-vc-theme] {
+  background-color: var(--vc-surface);
+  color: var(--vc-ink);
+}
+
+/* Estilos tipográficos */
+/*
+ * Estilos de texto. globals.css importa este archivo antes de @tailwind utilities:
+ * una utilidad en el mismo elemento (p. ej. font-bold) los ajusta.
+ */
+.vc-display {
+  font-family: var(--vc-font-sans);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.vc-h1 {
+  font-family: var(--vc-font-sans);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.vc-h2 {
+  font-family: var(--vc-font-sans);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+}
+.vc-body {
+  font-family: var(--vc-font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+.vc-small {
+  font-family: var(--vc-font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.vc-label {
+  font-family: var(--vc-font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.vc-code {
+  font-family: var(--vc-font-mono);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+@media (min-width: 768px) {
+  .vc-display {
+    font-size: 48px;
+    line-height: 52px;
+  }
+  .vc-h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+}
+
+/* Foco visible: anillo de 2 px con separación de 2 px. */
+.vc-focus:focus-visible {
+  outline: 2px solid var(--vc-focus);
+  outline-offset: 2px;
+}

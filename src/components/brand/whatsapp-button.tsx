@@ -1,11 +1,11 @@
 "use client";
 
-import { MessageCircle } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 
 import { leadAttribution, newEventId, trackWhatsAppClick } from "@/lib/marketing/browser-analytics";
 import { whatsappMessage, type StoreType } from "@/lib/marketing/lead-options";
 import { buttonClass, type ButtonVariant } from "./button";
+import { WhatsAppIcon } from "./whatsapp-icon";
 
 type Props = {
   /** Número de ventas (solo dígitos). Vacío: el botón lleva a fallbackHref. */
@@ -69,7 +69,7 @@ export function WhatsAppButton({ phone, audience, storeType, placement, variant 
 
   return (
     <a href={href} onClick={open} className={buttonClass(variant, className)}>
-      <MessageCircle aria-hidden="true" className="size-5" />
+      <WhatsAppIcon className="size-5" />
       {children ?? "Escribir por WhatsApp"}
     </a>
   );

@@ -29,8 +29,6 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
 };
 
-import { Toaster } from "@/components/ui/sonner"
-import { NavigationProgress } from "@/components/navigation-progress";
 import { Providers } from "@/providers/providers";
 
 export default function RootLayout({
@@ -50,9 +48,7 @@ export default function RootLayout({
       <body className={inter.className}>
         <ThemeProvider>
           <ThemeColorSync />
-          <NavigationProgress />
           <Providers>{children}</Providers>
-          <Toaster />
         </ThemeProvider>
       </body>
     </html>

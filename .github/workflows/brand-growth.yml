@@ -1,0 +1,26 @@
+# Sistema de marca y medición (docs/brand.md, docs/growth-tracking.md): colores solo
+# desde tokens, contraste WCAG AA, privacidad de /scan y atribución. Sin base de datos.
+name: brand-growth
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Solo las rutas de marca: el resto del repo aún tiene errores de lint anteriores.
+      - run: npx eslint src/components/brand "src/app/(brand)" src/providers
+      - run: npm run test:growth

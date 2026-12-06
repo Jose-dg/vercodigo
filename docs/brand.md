@@ -24,7 +24,7 @@ Vercode es infraestructura B2B de regalos digitales: un proveedor confiable que 
 | Fuentes (Manrope y JetBrains Mono, `next/font`) | `src/app/(brand)/layout.tsx` |
 | Componentes | `src/components/brand/` |
 | Páginas | `src/app/(brand)/` (la carpeta `%5Fbrand` sirve `/_brand`; Next trata `_carpeta` como privada) |
-| Pruebas | `tests/brand-system.test.mjs`: sin colores sueltos y contraste de cada par |
+| Pruebas | `tests/brand-system.test.mjs`: sin colores sueltos y contraste de cada par. ESLint (`eslint.config.mjs`) marca los colores sueltos en el editor. CI: `.github/workflows/brand-growth.yml` corre ambos en cada PR y push a main |
 
 ## Tokens
 
@@ -48,6 +48,8 @@ Vercode es infraestructura B2B de regalos digitales: un proveedor confiable que 
 Además existe `--vc-focus`, que no es un color nuevo: apunta a `brand` en claro y a `accent` en oscuro. Lo usa el anillo de foco.
 
 Los hex solo viven en `tokens.css`. En componentes y páginas se usan las clases `bg-vc-*`, `text-vc-*` y `border-vc-*`, o `var(--vc-*)`. La prueba `brand-system` falla si aparece un hex, `rgb()`/`hsl()` o un color de la paleta por defecto de Tailwind en `src/components/brand` o `src/app/(brand)`.
+
+Las páginas de marca no cargan Clerk, sonner ni la barra de navegación: `src/providers/providers.tsx` las deja fuera con `isBrandRoute()` y `AppProviders` se importa de forma dinámica. Un componente de marca no debe usar `toast()` ni hooks de Clerk.
 
 ### Contraste verificado (WCAG AA)
 

@@ -2,7 +2,7 @@ import { AbilityBuilder, createMongoAbility, type MongoAbility } from '@casl/abi
 import { UserRole } from '@prisma/client';
 import type { AuthenticatedActor } from './actor';
 
-export type Actions = 'manage' | 'create' | 'read' | 'update' | 'delete' | 'activate' | 'approve';
+export type Actions = 'manage' | 'create' | 'read' | 'update' | 'delete' | 'activate' | 'approve' | 'redeem';
 export type Subjects =
     | 'Card'
     | 'CardActivation'
@@ -21,6 +21,8 @@ export type Subjects =
     | 'CompanyProductPrice'
     | 'ProductCost'
     | 'ApiKey'
+    | 'GiftVoucher'
+    | 'GiftVoucherBatch'
     | 'all';
 
 export type AppAbility = MongoAbility<[Actions, Subjects]>;
@@ -76,6 +78,9 @@ export function defineAbilitiesFor(user: Pick<AuthenticatedActor, 'role' | 'comp
         cannot('delete', 'AuditLog');
         // Solo plataforma genera QR físicos; SYSTEM_ADMIN no activa en mostrador.
         cannot('activate', 'Card');
+        // Bonos propios de las tiendas: la plataforma solo los consulta e imprime lotes.
+        can('read', 'GiftVoucher');
+        can('create', 'GiftVoucherBatch');
     }
 
     // OWNER and GENERAL_ADMIN share the same scope today: the whole company, all stores.
@@ -121,6 +126,10 @@ export function defineAbilitiesFor(user: Pick<AuthenticatedActor, 'role' | 'comp
         // API keys de la compañía (API v1): crear, listar y revocar. Son credenciales
         // de la compañía: ni la plataforma las ve (ver canManageApiKeys).
         can('manage', 'ApiKey', { companyId } as any);
+
+        // Bonos propios: vender, validar y redimir en cualquier sede; reversar,
+        // congelar, anular y fijar la vigencia (update) solo OWNER y GENERAL_ADMIN.
+        can(['read', 'create', 'activate', 'redeem', 'update'], 'GiftVoucher', { companyId } as any);
     }
 
     else if (user.role === 'ADMIN') {
@@ -140,6 +149,9 @@ export function defineAbilitiesFor(user: Pick<AuthenticatedActor, 'role' | 'comp
 
         // History
         can('read', 'CardActivation', { storeId } as any);
+
+        // Bonos propios de la empresa: se venden y redimen en cualquiera de sus sedes.
+        can(['read', 'create', 'activate', 'redeem'], 'GiftVoucher', { companyId: user.companyId || 'NULL' } as any);
 
         // Users: manages the staff of their own store
         can(['read', 'create', 'update'], 'User', { storeId } as any);
@@ -169,6 +181,9 @@ export function defineAbilitiesFor(user: Pick<AuthenticatedActor, 'role' | 'comp
 
         // History
         can('read', 'CardActivation', { storeId } as any);
+
+        // Bonos propios de la empresa: se venden y redimen en cualquiera de sus sedes.
+        can(['read', 'create', 'activate', 'redeem'], 'GiftVoucher', { companyId: user.companyId || 'NULL' } as any);
 
         // Precio de venta como referencia al vender (scope de compañía)
         can('read', 'CompanyProductPrice', { companyId: user.companyId || 'NULL' } as any);

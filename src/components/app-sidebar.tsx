@@ -13,6 +13,7 @@ import {
   ShoppingCart,
   CreditCard,
   Frame,
+  Gift,
   Map,
   PieChart,
 } from "lucide-react"
@@ -57,6 +58,11 @@ const data = {
       title: "Activar tarjeta",
       url: "/activate",
       icon: CreditCard,
+    },
+    {
+      title: "Bonos",
+      url: "/bonos",
+      icon: Gift,
     },
     {
       title: "Desarrolladores",
@@ -296,6 +302,7 @@ export function AppSidebar({ companyName, delegatedMarketing = false, ...props }
       "/batches": ["read", "Card"],
       "/keys": ["read", "Key"],
       "/activate": ["activate", "Card"],
+      "/bonos": ["read", "GiftVoucher"],
       "/scan": ["activate", "Card"],
       "/codes/purchase": ["create", "CodePurchase"],
       "/activations": ["read", "CardActivation"],

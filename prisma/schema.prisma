@@ -176,36 +176,44 @@ model User {
   apiKeysRevoked          CompanyApiKey[]      @relation("ApiKeyRevoker")
   apiKeysDeleted          CompanyApiKey[]      @relation("ApiKeyDeleter")
 
+  giftVouchersActivated GiftVoucher[]         @relation("GiftVoucherActivatedBy")
+  giftVoucherBatches    GiftVoucherBatch[]
+  giftVoucherMovements  GiftVoucherMovement[]
+
   @@index([companyId])
   @@index([storeId])
   @@index([purchaseOriginPhoneId])
 }
 
 model Company {
-  id                   String                @id @default(cuid())
-  name                 String
-  taxId                String                @unique
-  email                String
-  phone                String
-  address              String?
-  isActive             Boolean               @default(true)
-  billingFrequency     BillingFrequency      @default(DAILY)
-  commissionRate       Float                 @default(0.05)
-  createdAt            DateTime              @default(now())
-  updatedAt            DateTime              @updatedAt
-  invoices             Invoice[]
-  stores               Store[]
-  users                User[]
-  authorizedPhones     AuthorizedPhone[]
-  wallet               Wallet?
-  productPrices        CompanyProductPrice[]
-  productCosts         ProductCost[]
-  productRates         CompanyProductRate[]
-  accountStatements    AccountStatement[]
-  purchaseOriginPhones PurchaseOriginPhone[]
-  apiKeys              CompanyApiKey[]
-  sandboxDeliveries    SandboxDelivery[]
-  marketingLeads       MarketingLead[]
+  id                        String                @id @default(cuid())
+  name                      String
+  taxId                     String                @unique
+  email                     String
+  phone                     String
+  address                   String?
+  isActive                  Boolean               @default(true)
+  billingFrequency          BillingFrequency      @default(DAILY)
+  commissionRate            Float                 @default(0.05)
+  createdAt                 DateTime              @default(now())
+  updatedAt                 DateTime              @updatedAt
+  invoices                  Invoice[]
+  stores                    Store[]
+  users                     User[]
+  authorizedPhones          AuthorizedPhone[]
+  wallet                    Wallet?
+  productPrices             CompanyProductPrice[]
+  productCosts              ProductCost[]
+  productRates              CompanyProductRate[]
+  accountStatements         AccountStatement[]
+  purchaseOriginPhones      PurchaseOriginPhone[]
+  apiKeys                   CompanyApiKey[]
+  sandboxDeliveries         SandboxDelivery[]
+  marketingLeads            MarketingLead[]
+  /// Vigencia por defecto (meses) de los bonos propios que emite la empresa.
+  giftVoucherValidityMonths Int                   @default(12)
+  giftVouchers              GiftVoucher[]
+  giftVoucherBatches        GiftVoucherBatch[]
 }
 
 /// API key de una empresa para la API v1. La key en claro solo existe en la
@@ -448,6 +456,9 @@ model Store {
   company              Company               @relation(fields: [companyId], references: [id])
   users                User[]
   purchaseOriginPhones PurchaseOriginPhone[]
+
+  giftVouchersIssued   GiftVoucher[]         @relation("GiftVoucherIssuingStore")
+  giftVoucherMovements GiftVoucherMovement[]
 
   @@index([companyId])
 }
@@ -985,4 +996,104 @@ model TrmRate {
   fetchedAt DateTime @default(now())
 
   @@index([validTo])
+}
+
+// ─── Bonos propios de la tienda ────────────────────────────────────────────
+// Deuda de la empresa con su cliente final (no es un código de terceros ni toca
+// la billetera). El código nunca se guarda en claro: solo su HMAC. El saldo en
+// caché se mueve con CAS sobre `version`; la verdad son los movimientos.
+
+enum GiftVoucherForm {
+  DIGITAL
+  PHYSICAL
+}
+
+enum GiftVoucherStatus {
+  INACTIVE
+  ACTIVE
+  FROZEN
+  CANCELLED
+}
+
+enum GiftVoucherMovementType {
+  ACTIVATION
+  REDEMPTION
+  REVERSAL
+  CANCELLATION
+}
+
+model GiftVoucher {
+  id               String                @id @default(uuid()) @db.Uuid
+  companyId        String
+  issuingStoreId   String?
+  form             GiftVoucherForm
+  /// HMAC-SHA256 del código normalizado (GIFT_VOUCHER_CODE_SECRET).
+  codeDigest       String                @unique
+  codeLast4        String
+  status           GiftVoucherStatus     @default(INACTIVE)
+  statusReason     String?
+  statusChangedAt  DateTime?             @db.Timestamptz(3)
+  currency         String                @default("COP")
+  initialAmount    Decimal?              @db.Decimal(18, 2)
+  balance          Decimal               @default(0) @db.Decimal(18, 2)
+  version          Int                   @default(0)
+  expiresAt        DateTime?             @db.Timestamptz(3)
+  activatedAt      DateTime?             @db.Timestamptz(3)
+  activatedById    String?
+  buyerName        String?
+  buyerPhone       String?
+  buyerEmail       String?
+  /// Solo se registra (efectivo, transferencia…): no hay pasarela.
+  paymentMethod    String?
+  paymentReference String?
+  batchId          String?               @db.Uuid
+  createdAt        DateTime              @default(now()) @db.Timestamptz(3)
+  company          Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  issuingStore     Store?                @relation("GiftVoucherIssuingStore", fields: [issuingStoreId], references: [id], onDelete: Restrict)
+  activatedBy      User?                 @relation("GiftVoucherActivatedBy", fields: [activatedById], references: [id], onDelete: Restrict)
+  batch            GiftVoucherBatch?     @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  movements        GiftVoucherMovement[]
+
+  @@index([companyId, status])
+  @@index([batchId])
+}
+
+/// Lote de tarjetas físicas impresas: los códigos se entregan una sola vez al crearlo.
+model GiftVoucherBatch {
+  id          String        @id @default(uuid()) @db.Uuid
+  companyId   String
+  quantity    Int
+  createdById String
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  createdBy   User          @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  vouchers    GiftVoucher[]
+
+  @@index([companyId])
+}
+
+/// Append-only: activación, redención, reverso y anulación.
+model GiftVoucherMovement {
+  id             String                  @id @default(uuid()) @db.Uuid
+  voucherId      String                  @db.Uuid
+  type           GiftVoucherMovementType
+  /// Positivo; el tipo define la dirección.
+  amount         Decimal                 @db.Decimal(18, 2)
+  balanceAfter   Decimal                 @db.Decimal(18, 2)
+  storeId        String?
+  userId         String
+  idempotencyKey String                  @unique
+  /// Factura o venta de la tienda.
+  reference      String?
+  note           String?
+  /// Un solo reverso por redención.
+  reversesId     String?                 @unique @db.Uuid
+  createdAt      DateTime                @default(now()) @db.Timestamptz(3)
+  voucher        GiftVoucher             @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  store          Store?                  @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  user           User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  reverses       GiftVoucherMovement?    @relation("GiftVoucherReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy     GiftVoucherMovement?    @relation("GiftVoucherReversal")
+
+  @@index([voucherId, createdAt])
 }

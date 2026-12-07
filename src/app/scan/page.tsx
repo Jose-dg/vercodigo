@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Camera, Keyboard, Search, ArrowRight } from 'lucide-react';
 import { ActivationModal, PendingActivationCard, PendingActivationData, ResultCard, ResultData } from '@/components/scan/scanner-components';
 import { toast } from 'sonner';
+import { giftVoucherCodeFromScan } from '@/components/gift-vouchers/format';
 
 export default function ScanPage() {
     const [scanResult, setScanResult] = useState<string | null>(null);
@@ -84,6 +85,13 @@ export default function ScanPage() {
     }, [pendingResult?.jobId, pendingResult?.processing]);
 
     const handleScan = (decodedText: string) => {
+        // El QR de un bono propio de la tienda no es una tarjeta: se valida en Bonos.
+        const voucherCode = giftVoucherCodeFromScan(decodedText);
+        if (voucherCode) {
+            scannerRef.current?.pause(true);
+            window.location.assign(`/bonos/validar#${encodeURIComponent(voucherCode)}`);
+            return;
+        }
         // Simple validation or extraction logic
         // Assuming decodedText is the UUID or a URL containing it
         let uuid = decodedText.trim();

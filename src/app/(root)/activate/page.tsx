@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { giftVoucherCodeFromScan } from '@/components/gift-vouchers/format';
 
 type ActivationResult = {
     success: boolean;
@@ -176,6 +177,12 @@ export default function ActivatePage() {
 
     const handleScanResult = useCallback((scannedValue: string) => {
         setShowScanner(false);
+        // El QR de un bono propio de la tienda no es una tarjeta: se valida en Bonos.
+        const voucherCode = giftVoucherCodeFromScan(scannedValue);
+        if (voucherCode) {
+            window.location.assign(`/bonos/validar#${encodeURIComponent(voucherCode)}`);
+            return;
+        }
         setPendingQr(scannedValue);
         void loadCardPreview(scannedValue);
     }, [loadCardPreview]);

@@ -67,3 +67,23 @@ test("la página de canje responde con una CSP que bloquea a Google, Meta y Link
   }
   assert.equal(scan.headers.find((header) => header.key === "Referrer-Policy")?.value, "no-referrer");
 });
+
+test("la consulta pública de bonos (/bono) no carga medición y tiene la misma CSP", async () => {
+  const bonoDir = join(src, "app", "bono");
+  const { files, packages } = moduleGraph([join(bonoDir, "page.tsx"), join(bonoDir, "layout.tsx")]);
+  const forbidden = files.filter((file) => /components\/marketing\/|components\/brand\/|app\/\(brand\)\/|lib\/marketing\/browser-analytics|lib\/tracking\//.test(file));
+  assert.deepEqual(forbidden, []);
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(file, "utf8"), /googletagmanager|connect\.facebook\.net|fbevents|snap\.licdn|lintrk|gtag\(|fbq\(|cal\.com/, file);
+  }
+  assert.deepEqual(packages.filter((name) => /analytics|gtm|pixel|tag-manager|@vercel\/analytics/.test(name)), []);
+
+  const { default: config } = await import("../next.config.ts");
+  const rules = await config.headers();
+  const bono = rules.find((rule) => rule.source === "/bono");
+  const scan = rules.find((rule) => rule.source === "/scan/:path*");
+  const header = (rule, key) => rule.headers.find((item) => item.key === key)?.value;
+  assert.equal(header(bono, "Content-Security-Policy"), header(scan, "Content-Security-Policy"));
+  assert.equal(header(bono, "Referrer-Policy"), "no-referrer");
+  assert.equal(header(bono, "Cache-Control"), "no-store");
+});

@@ -29,6 +29,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Consulta de saldo de un bono (/bono#CÓDIGO): mismo resguardo que la página de canje.
+        source: "/bono",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, noarchive, nosnippet" },
+          { key: "Cache-Control", value: "no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Content-Security-Policy", value: scanContentSecurityPolicy },
+        ],
+      },
+      {
         source: "/scan/:path*",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, noarchive, nosnippet" },

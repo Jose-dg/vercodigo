@@ -20,7 +20,7 @@ Ninguna tiene push. El WIP de José en DevDiem quedó en `wip/compra-manual-2026
 
 ### 1. Confirmar con el monto que llegó al banco
 - **DevDiem**:
-  - `confirm_customer_payment(received_amount=…)`. Si el monto recibido difiere del reportado, `gross_amount` pasa a ser lo recibido y el reporte queda en el nuevo `CustomerPayment.reported_amount` (migración `payments.0018`, aditiva). El saldo ya se calculaba con `gross_amount`.
+  - `confirm_customer_payment(received_amount=…)`. Si el monto recibido difiere del reportado, `gross_amount` pasa a ser lo recibido y el reporte queda en el nuevo `CustomerPayment.reported_amount` (migración `payments.0021`, aditiva; era 0018 y se renumeró al llevar la rama sobre asgi el 10-dic). El saldo ya se calculaba con `gross_amount`.
   - El payload de partner agrega `credited_amount` y `reported_amount`.
 - **diem-app**: el diálogo "Confirmar recarga" tiene un campo "Monto que llegó al banco", precargado con el reportado. Si cambia, avisa "Se acreditará X en lugar de Y" y solo entonces envía `received_amount`.
 - **diem-sas**:
